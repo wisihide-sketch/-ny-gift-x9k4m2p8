@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Подъезд №31 — v10 (Идеальное моргание + Проверка целостности)</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --accent: #f472b6;
+      --bg-card: rgba(13, 10, 21, 0.92);
+      --border-card: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #000000;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.92);
+    }
+
+    /* ============================================================
+       ФОНЫ (ОДНО АКТИВНОЕ ВИДЕО БЕЗ ПЕРЕГРУЗА СЕТИ И GPU)
+       ============================================================ */
+    #bgLayer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    #videoBgWrap {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+      display: none;
+      background: #0b0914;
+    }
+    #videoBgWrap.active {
+      display: block;
+    }
+
+    #videoPanTrack {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    #activeBgVideo {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    #svgBgWrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: none;
+    }
+    #svgBgWrap.active {
+      display: block;
+    }
+    #svgBgWrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .bg-scene { display: none; }
+    .bg-scene.active { display: inline; }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, transparent 44%, rgba(6, 4, 12, 0.72) 100%);
+    }
+    #app.horror-mode #vignette {
+      background: radial-gradient(circle at 50% 42%, transparent 24%, rgba(18, 2, 6, 0.92) 100%);
+    }
+
+    #sceneFade {
+      position: absolute;
+      inset: 0;
+      z-index: 34;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 3.0s ease-in-out;
+    }
+    #sceneFade.solid {
+      transition: none;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ui-fade {
+      transition: opacity 1.1s ease;
+    }
+    .ui-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* ============================================================
+       ИНТЕРАКТИВНАЯ ПАНОРАМА (БЕЗ ТЯЖЁЛОГО BACKDROP-FILTER)
+       ============================================================ */
+    #panControls {
+      position: absolute;
+      top: calc(var(--safe-top) + 52px);
+      left: 12px;
+      right: 12px;
+      z-index: 22;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    #panControls.visible {
+      display: flex;
+    }
+
+    .pan-arrow-btn {
+      pointer-events: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(12, 10, 20, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pan-arrow-btn:active {
+      background: rgba(244, 114, 182, 0.4);
+    }
+
+    .pan-indicator {
+      pointer-events: auto;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(12, 10, 20, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.88);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       СЦЕНА ПЕРСОНАЖЕЙ (ТОЛЬКО 2 СЛОЯ НА ПЕРСОНАЖА — ЛЁГКИЙ GPU)
+       ============================================================ */
+    #stage {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .char-slot {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 124px);
+      width: 64%;
+      max-width: 285px;
+      aspect-ratio: 1200 / 1318;
+      display: none;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .char-slot.visible { display: block; }
+
+    .char-slot.pos-center { left: 50%; width: 74%; max-width: 325px; }
+    .char-slot.pos-left   { left: 28%; width: 64%; max-width: 282px; }
+    .char-slot.pos-right  { left: 72%; width: 64%; max-width: 282px; }
+
+    .char-slot.speaking {
+      z-index: 9;
+      filter: brightness(1) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+    }
+    .char-slot.dimmed {
+      z-index: 7;
+      filter: brightness(0.74);
+    }
+
+    .sprite-stack {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sprite-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .sprite-layer.hidden-layer {
+      visibility: hidden;
+    }
+
+    /* ============================================================
+       ВЕРХНЯЯ ПАНЕЛЬ (HUD)
+       ============================================================ */
+    #topHud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      padding: calc(var(--safe-top) + 10px) 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(14, 11, 22, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+    #app.horror-mode .hud-dot { background: #ef4444; }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(14, 11, 22, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .hud-btn.active {
+      background: rgba(244, 114, 182, 0.34);
+      border-color: rgba(244, 114, 182, 0.72);
+      color: #fbcfe8;
+    }
+
+    /* ============================================================
+       ВЫБОРЫ И ОКНО ДИАЛОГА
+       ============================================================ */
+    #bottomUi {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 0 12px calc(var(--safe-bottom) + 12px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #choicesBox {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 2px;
+      pointer-events: auto;
+    }
+    #choicesBox:empty { display: none; }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: rgba(24, 18, 36, 0.94);
+      border: 1.5px solid rgba(244, 114, 182, 0.52);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    #dialogueBox {
+      position: relative;
+      min-height: 132px;
+      padding: 18px 16px 13px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+    #dialogueBox.in-pause {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    #speakerTag {
+      position: absolute;
+      top: -13px;
+      left: 14px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #db2777, #9333ea);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    #speakerTag.hidden { display: none; }
+    #speakerTag.tag-masha    { background: linear-gradient(135deg, #d8b4fe, #f0abfc); color: #240c36; }
+    #speakerTag.tag-liya     { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff1f2; }
+    #speakerTag.tag-thought  { background: rgba(34, 24, 48, 0.96); color: #fbcfe8; border-color: rgba(244, 114, 182, 0.42); }
+    #speakerTag.tag-narrator { background: rgba(26, 23, 38, 0.96); color: #cbd5e1; }
+    #speakerTag.tag-horror   { background: linear-gradient(135deg, #991b1b, #450a0a); color: #fecaca; border-color: rgba(248,113,113,0.45); }
+
+    #dialogueText {
+      margin: 4px 0 0;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #f8fafc;
+      min-height: 64px;
+      white-space: pre-wrap;
+    }
+    #dialogueText.is-narrator { font-style: italic; color: #cbd5e1; }
+    #dialogueText.is-thought  { font-style: italic; color: #f3e8ff; }
+
+    #nextHint {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.55);
+      visibility: hidden;
+    }
+    #nextHint.visible { visibility: visible; }
+    #nextHint span.arrow { color: var(--accent); }
+
+    /* ============================================================
+       ТИТУЛЬНЫЙ ЭКРАН
+       ============================================================ */
+    #titleScreen {
+      position: absolute;
+      inset: 0;
+      z-index: 36;
+      background: radial-gradient(circle at 50% 24%, rgba(58, 22, 66, 0.85), rgba(8, 6, 14, 0.97) 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 28px);
+      text-align: center;
+    }
+    #titleScreen.hidden { display: none; }
+
+    .title-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #fbcfe8 60%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      margin: 10px 0 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-width: 300px;
+    }
+
+    .title-preview {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      max-width: 300px;
+      height: 158px;
+      margin-bottom: 16px;
+    }
+
+    .preview-char {
+      position: relative;
+      height: 150px;
+      aspect-ratio: 1200 / 1318;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.65));
+    }
+    .preview-char:first-child { margin-right: -24px; }
+    .preview-char:last-child  { margin-left: -24px; }
+
+    #preloadStatus {
+      font-size: 11.5px;
+      color: #a7f3d0;
+      margin-bottom: 14px;
+      min-height: 16px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 270px;
+      padding: 15px 20px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, #ec4899, #e11d48);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(225, 29, 72, 0.45);
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      margin-top: 9px;
+      width: 100%;
+      max-width: 270px;
+      padding: 11px 16px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       ПАНЕЛЬ ТЕСТА ЭМОЦИЙ, ЗВУКОВ И ФОНОВ
+       ============================================================ */
+    #devPanel {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: calc(var(--safe-top) + 52px);
+      z-index: 30;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(12, 10, 20, 0.97);
+      border: 1px solid rgba(244, 114, 182, 0.42);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 68dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #devPanel.open { display: flex; }
+
+    .dev-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #f9a8d4;
+      margin-bottom: 5px;
+    }
+
+    .dev-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dev-chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dev-chip.active {
+      background: rgba(244, 114, 182, 0.32);
+      border-color: #f472b6;
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       ГАЛЕРЕЯ ПРОВЕРКИ ВСЕХ 41 ССЫЛОК CATBOX (С ОЧЕРЕДЬЮ И 🔄 ПОВТОРОМ)
+       ============================================================ */
+    #galleryModal {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 6, 14, 0.98);
+      display: none;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 12px) 12px calc(var(--safe-bottom) + 12px);
+    }
+    #galleryModal.open { display: flex; }
+
+    .gallery-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .gallery-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .gallery-stats {
+      font-size: 11.5px;
+      color: #a7f3d0;
+      margin-top: 2px;
+    }
+
+    .gallery-toolbar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 0 4px;
+    }
+
+    .gallery-action {
+      padding: 7px 11px;
+      border-radius: 11px;
+      background: rgba(244, 114, 182, 0.18);
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      color: #fbcfe8;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .gallery-close {
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #galleryBody {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 2px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .gallery-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #f9a8d4;
+      margin-bottom: 8px;
+    }
+
+    .gallery-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .asset-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .asset-card.ok   { border-color: rgba(52, 211, 153, 0.42); }
+    .asset-card.warn { border-color: rgba(251, 191, 36, 0.85); background: rgba(120, 53, 15, 0.28); }
+    .asset-card.err  { border-color: rgba(248, 113, 113, 0.8); background: rgba(127, 29, 29, 0.25); }
+
+    .asset-retry-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(12, 10, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .asset-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.35));
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .asset-thumb.is-video { aspect-ratio: 16 / 10; }
+    .asset-thumb img,
+    .asset-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .asset-thumb.is-video video { object-fit: cover; }
+
+    .asset-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+    .asset-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    .asset-status.ok   { color: #34d399; font-weight: 700; }
+    .asset-status.warn { color: #fbbf24; font-weight: 700; }
+    .asset-status.err  { color: #f87171; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- СЛОЙ ФОНОВ -->
+    <div id="bgLayer">
+      <div id="videoBgWrap" class="active">
+        <div id="videoPanTrack">
+          <video
+            id="activeBgVideo"
+            autoplay
+            loop
+            muted
+            playsinline
+            webkit-playsinline
+            preload="auto"
+          ></video>
+        </div>
+      </div>
+
+      <div id="svgBgWrap">
+        <svg viewBox="0 0 420 760" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="darkWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#090710"/>
+              <stop offset="60%" stop-color="#110c1c"/>
+              <stop offset="100%" stop-color="#050409"/>
+            </linearGradient>
+            <linearGradient id="hallWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#141118"/>
+              <stop offset="60%" stop-color="#1e1824"/>
+              <stop offset="100%" stop-color="#0b090e"/>
+            </linearGradient>
+            <linearGradient id="stairWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0a1211"/>
+              <stop offset="50%" stop-color="#111f1d"/>
+              <stop offset="100%" stop-color="#060a09"/>
+            </linearGradient>
+            <radialGradient id="stairLamp" cx="50%" cy="16%" r="60%">
+              <stop offset="0%" stop-color="#d1fae5" stop-opacity="0.38"/>
+              <stop offset="50%" stop-color="#34d399" stop-opacity="0.08"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <g id="bg-kitchen_dark" class="bg-scene">
+            <rect width="420" height="760" fill="url(#darkWall)"/>
+            <rect x="96" y="102" width="228" height="236" rx="6" fill="#050814" stroke="#1b1526" stroke-width="8"/>
+            <line x1="210" y1="102" x2="210" y2="338" stroke="#1b1526" stroke-width="6"/>
+            <line x1="96" y1="220" x2="324" y2="220" stroke="#1b1526" stroke-width="6"/>
+            <rect x="0" y="455" width="420" height="305" fill="#0d0914"/>
+            <path d="M0,78 Q105,126 210,92 Q315,128 420,82" fill="none" stroke="#16101f" stroke-width="3"/>
+            <g opacity="0.65">
+              <circle cx="96" cy="108" r="4" fill="#ef4444"/>
+              <circle cx="210" cy="92" r="4" fill="#f59e0b"/>
+              <circle cx="326" cy="108" r="4" fill="#ef4444"/>
+            </g>
+          </g>
+
+          <g id="bg-hallway_door" class="bg-scene">
+            <rect width="420" height="760" fill="url(#hallWall)"/>
+            <rect x="108" y="96" width="204" height="440" rx="4" fill="#231922" stroke="#0d090f" stroke-width="8"/>
+            <rect x="130" y="124" width="160" height="170" fill="none" stroke="#342636" stroke-width="3"/>
+            <rect x="130" y="316" width="160" height="186" fill="none" stroke="#342636" stroke-width="3"/>
+            <circle cx="210" cy="206" r="8" fill="#09070d" stroke="#71717a" stroke-width="2.5"/>
+            <circle cx="210" cy="206" r="2.5" fill="#ef4444" opacity="0.7"/>
+            <rect x="272" y="330" width="26" height="8" rx="4" fill="#a1a1aa"/>
+            <rect x="0" y="536" width="420" height="224" fill="#0d0a11"/>
+          </g>
+
+          <g id="bg-staircase_31" class="bg-scene">
+            <rect width="420" height="760" fill="url(#stairWall)"/>
+            <polygon points="0,0 112,150 112,480 0,760" fill="#0c1514" stroke="#1e312f" stroke-width="2"/>
+            <polygon points="420,0 308,150 308,480 420,760" fill="#0c1514" stroke="#1e312f" stroke-width="2"/>
+            <rect x="112" y="150" width="196" height="330" fill="#070c0c" stroke="#1c2c2a" stroke-width="2"/>
+            <text x="210" y="255" text-anchor="middle" font-family="Georgia, serif" font-size="64" font-weight="800" fill="#991b1b" opacity="0.78" letter-spacing="4">31</text>
+            <path d="M188,262 L188,282 M234,260 L234,292" stroke="#991b1b" stroke-width="2.5" opacity="0.6" stroke-linecap="round"/>
+            <ellipse cx="210" cy="115" rx="200" ry="190" fill="url(#stairLamp)"/>
+            <rect x="156" y="76" width="108" height="8" rx="3" fill="#a7f3d0"/>
+            <rect x="164" y="78" width="92" height="4" fill="#ffffff"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div id="vignette"></div>
+    <div id="sceneFade"></div>
+
+    <!-- ВЕРХНИЙ HUD -->
+    <header id="topHud" class="ui-fade">
+      <div class="hud-pill">
+        <span class="hud-dot"></span>
+        <span id="sceneMeta">31 декабря • Вечер</span>
+      </div>
+      <div class="hud-actions">
+        <button id="soundToggleBtn" class="hud-btn" type="button" title="Звук и музыка">🔊</button>
+        <button id="devToggleBtn" class="hud-btn" type="button" title="Меню эмоций, фонов и проверки ссылок">🎭 Меню</button>
+      </div>
+    </header>
+
+    <!-- КНОПКИ ПАНОРАМНОГО ОСМОТРА -->
+    <div id="panControls" class="visible ui-fade">
+      <button id="panLeftBtn" class="pan-arrow-btn" type="button" title="Посмотреть налево">◀</button>
+      <button id="panAutoPill" class="pan-indicator" type="button" title="Переключить точку обзора или свайпай по экрану">↔ <span id="panZoneLabel">Окно и ночной город</span></button>
+      <button id="panRightBtn" class="pan-arrow-btn" type="button" title="Посмотреть направо">▶</button>
+    </div>
+
+    <!-- ПАНЕЛЬ ТЕСТА -->
+    <aside id="devPanel" aria-label="Панель тестирования">
+      <div>
+        <div class="dev-title">Проверка всех ссылок Catbox</div>
+        <div class="dev-grid">
+          <button id="openGalleryFromDevBtn" class="dev-chip active" type="button">🔍 Проверить / перекачать спрайты (41)</button>
+        </div>
+      </div>
+      <div>
+        <div class="dev-title">Лия (красная шапка)</div>
+        <div class="dev-grid" id="devLiyaEmotions"></div>
+      </div>
+      <div>
+        <div class="dev-title">Лия — в шапке Маши</div>
+        <div class="dev-grid" id="devLiyaHatEmotions"></div>
+      </div>
+      <div>
+        <div class="dev-title">Маша (светлая одежда)</div>
+        <div class="dev-grid" id="devMashaEmotions"></div>
+      </div>
+      <div>
+        <div class="dev-title">Фоны</div>
+        <div class="dev-grid" id="devBgButtons"></div>
+      </div>
+      <div>
+        <div class="dev-title">Панорама (для 16:9)</div>
+        <div class="dev-grid">
+          <button id="panPresetTree" class="dev-chip" type="button">🎄 Ёлка и холодильник</button>
+          <button id="panPresetStove" class="dev-chip" type="button">🫖 Плита и чайник</button>
+          <button id="panPresetWindow" class="dev-chip" type="button">❄️ Окно и город</button>
+          <button id="toggleAutoPanBtn" class="dev-chip active" type="button">Авто-сдвиг: ВКЛ</button>
+        </div>
+      </div>
+      <div>
+        <div class="dev-title">Моргание и авто-выравнивание</div>
+        <div class="dev-grid">
+          <button id="testBlinkLiyaBtn" class="dev-chip" type="button">😉 Моргнуть: Лия</button>
+          <button id="testBlinkMashaBtn" class="dev-chip" type="button">😉 Моргнуть: Маша</button>
+          <button id="toggleAutoBlinkBtn" class="dev-chip active" type="button">Авто-моргание: ВКЛ</button>
+          <span id="blinkAlignBadge" class="dev-chip" style="cursor:default;opacity:0.85;">Выравнивание: ⏳</span>
+        </div>
+      </div>
+      <div>
+        <div class="dev-title">Мягкий звук</div>
+        <div class="dev-grid">
+          <button id="testWindBtn" class="dev-chip" type="button">🌬️ Ветер + Часы</button>
+          <button id="testLofiBtn" class="dev-chip" type="button">🎵 Lo-Fi</button>
+          <button id="testMashaBeepBtn" class="dev-chip" type="button">🗣️ Бип Маши</button>
+          <button id="testLiyaBeepBtn" class="dev-chip" type="button">🗣️ Бип Лии</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- СЦЕНА: ВСЕГО ПО 2 IMG-СЛОЯ НА ПЕРСОНАЖА (НОЛЬ ПЕРЕГРУЗА GPU) -->
+    <main id="stage">
+      <div id="slot-masha" class="char-slot pos-left" data-char="masha">
+        <div class="sprite-stack">
+          <img id="masha-blink" class="sprite-layer hidden-layer" alt="" />
+          <img id="masha-main"  class="sprite-layer hidden-layer" alt="" />
+        </div>
+      </div>
+      <div id="slot-liya" class="char-slot pos-right" data-char="liya">
+        <div class="sprite-stack">
+          <img id="liya-blink" class="sprite-layer hidden-layer" alt="" />
+          <img id="liya-main"  class="sprite-layer hidden-layer" alt="" />
+        </div>
+      </div>
+    </main>
+
+    <!-- НИЖНЯЯ ЗОНА -->
+    <section id="bottomUi" class="ui-fade">
+      <div id="choicesBox"></div>
+      <div id="dialogueBox" role="button" tabindex="0" aria-label="Продолжить диалог">
+        <div id="speakerTag" class="hidden"></div>
+        <p id="dialogueText"></p>
+        <div id="nextHint">Нажми, чтобы продолжить <span class="arrow">▼</span></div>
+      </div>
+    </section>
+
+    <!-- ТИТУЛЬНЫЙ ЭКРАН -->
+    <div id="titleScreen">
+      <div class="title-badge">Новогодняя мини-новелла • v10</div>
+      <h1 class="title-main">Подъезд №31</h1>
+      <p class="title-sub">Маленькая съёмная квартира, запах мандаринов, первый Новый год вместе — Лия и Маша.</p>
+      <div class="title-preview">
+        <div class="preview-char">
+          <img id="preview-masha" class="sprite-layer hidden-layer" alt="" />
+        </div>
+        <div class="preview-char">
+          <img id="preview-liya" class="sprite-layer hidden-layer" alt="" />
+        </div>
+      </div>
+      <div id="preloadStatus">Подготовка спрайтов…</div>
+      <button id="startGameBtn" class="btn-primary" type="button">Начать Сцену 1 ✨</button>
+      <button id="openGalleryBtn" class="btn-secondary" type="button">🔍 Проверить все 41 ссылку (Галерея)</button>
+      <button id="openPreviewBtn" class="btn-secondary" type="button">🎭 Тест эмоций, фонов и звуков</button>
+    </div>
+
+    <!-- ГАЛЕРЕЯ ПРОВЕРКИ С ПООЧЕРЁДНОЙ ЗАГРУЗКОЙ И КНОПКОЙ 🔄 НА КАЖДОЙ КАРТОЧКЕ -->
+    <div id="galleryModal" aria-label="Проверка ссылок Catbox">
+      <div class="gallery-header">
+        <div>
+          <div class="gallery-title">🔍 Проверка ссылок Catbox</div>
+          <div class="gallery-stats" id="galleryStats">Загрузка по очереди (по 2 файла)…</div>
+        </div>
+        <button id="closeGalleryBtn" class="gallery-close" type="button">✕ Закрыть</button>
+      </div>
+      <div class="gallery-toolbar">
+        <button id="retryFailedBtn" class="gallery-action" type="button">🔄 Перекачать все битые / без кэша</button>
+      </div>
+      <div id="galleryBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+         1. ВСЕ РЕСУРСЫ ИГРЫ (41 ССЫЛКА CATBOX)
+         ========================================================================= */
+      const ASSETS = {
+        liya: {
+          neutral:       { label: '😐 Спокойная (глаза откр.)', url: 'https://files.catbox.moe/4ujoyp.png', group: 'blink' },
+          blink:         { label: '😌 Спокойная (глаза закр.)', url: 'https://files.catbox.moe/zlcuxl.png', group: 'blink' },
+          scared:        { label: '1. 😨 Испуг',                url: 'https://files.catbox.moe/6f6cmj.png', group: 'emo' },
+          blush:         { label: '2. 😳 Стыд / смущение',      url: 'https://files.catbox.moe/va52mq.png', group: 'emo' },
+          smile:         { label: '3. 🙂 Улыбка',               url: 'https://files.catbox.moe/d83d61.png', group: 'emo' },
+          big_smile:     { label: '4. 😄 Широкая улыбка',       url: 'https://files.catbox.moe/ymkg0e.png', group: 'emo' },
+          devil:         { label: '5. 😈 Дьявольская улыбка',   url: 'https://files.catbox.moe/n3i3sb.png', group: 'emo' },
+          annoyed:       { label: '6. 😒 Лёгкое недовольство',  url: 'https://files.catbox.moe/afxk38.png', group: 'emo' },
+          cute:          { label: '7. 🥺 Милое лицо',           url: 'https://files.catbox.moe/67jsch.png', group: 'emo' },
+          thinking:      { label: '8. 🤔 Задумчивость',         url: 'https://files.catbox.moe/h332i3.png', group: 'emo' },
+          panic:         { label: '9. 😱 Паника',               url: 'https://files.catbox.moe/0yt7bw.png', group: 'emo' },
+          despair:       { label: '10. 😞 Отчаянье',            url: 'https://files.catbox.moe/necwc4.png', group: 'emo' },
+          laugh:         { label: '11. 😂 Смех',                url: 'https://files.catbox.moe/kpnw5d.png', group: 'emo' },
+          surprised:     { label: '12. 😮 Удивление',           url: 'https://files.catbox.moe/y5rb6s.png', group: 'emo' },
+          suspicious:    { label: '13. 🤨 Хмурится / подозр.',  url: 'https://files.catbox.moe/8z34ua.png', group: 'emo' },
+          awkward_smile: { label: '14. 😅 Натянутая улыбка',    url: 'https://files.catbox.moe/m9l04z.png', group: 'emo' },
+          sad:           { label: '15. 😢 Грусть',              url: 'https://files.catbox.moe/8pkvwm.png', group: 'emo' },
+          nervous:       { label: '16. 😰 Нервозность',         url: 'https://files.catbox.moe/q1lx4i.png', group: 'emo' },
+          hat_cool:      { label: '😎 В шапке Маши (крутая)',   url: 'https://files.catbox.moe/4knrga.png', group: 'hat' },
+          hat_eyeroll:   { label: '🙄 В шапке Маши (глаза)',    url: 'https://files.catbox.moe/nj5fsp.png', group: 'hat' }
+        },
+        masha: {
+          neutral:       { label: '😐 Спокойная (глаза откр.)', url: 'https://files.catbox.moe/98n9gf.png', group: 'blink' },
+          blink:         { label: '😌 Спокойная (глаза закр.)', url: 'https://files.catbox.moe/fx9hph.png', group: 'blink' },
+          nostalgia:     { label: '1. 🥹 Чувство ностальгии',   url: 'https://files.catbox.moe/md7crt.png', group: 'emo' },
+          sad:           { label: '2. 😢 Грусть',               url: 'https://files.catbox.moe/q708fl.png', group: 'emo' },
+          smile:         { label: '3. 🙂 Улыбка',               url: 'https://files.catbox.moe/2rp8q9.png', group: 'emo' },
+          big_smile:     { label: '4. 😄 Широкая улыбка',       url: 'https://files.catbox.moe/z67gn5.png', group: 'emo' },
+          laugh:         { label: '4б. 😂 Смех',                url: 'https://files.catbox.moe/9p0dz1.png', group: 'emo' },
+          panic:         { label: '5. 😱 Паника',               url: 'https://files.catbox.moe/lhivud.png', group: 'emo' },
+          despair:       { label: '6. 😞 Отчаянье',             url: 'https://files.catbox.moe/l0gfx8.png', group: 'emo' },
+          devil:         { label: '7. 😈 Дьявольская улыбка',   url: 'https://files.catbox.moe/yv8tdq.png', group: 'emo' },
+          thinking:      { label: '8. 🤔 Задумчивость',         url: 'https://files.catbox.moe/vhuvr4.png', group: 'emo' },
+          nervous:       { label: '9. 😰 Нервозность',          url: 'https://files.catbox.moe/06fcvm.png', group: 'emo' },
+          suspicious:    { label: '10. 🤨 Подозрительность',    url: 'https://files.catbox.moe/nxuanu.png', group: 'emo' },
+          pleading:      { label: '11. 🥺 Умоляющее лицо',      url: 'https://files.catbox.moe/wejrvz.png', group: 'emo' },
+          blush:         { label: '12. 😳 Стыд / смущение',     url: 'https://files.catbox.moe/h796ql.png', group: 'emo' },
+          annoyed:       { label: '13. 😒 Лёгкое недовольство', url: 'https://files.catbox.moe/wgiolq.png', group: 'emo' },
+          angry:         { label: '14. 😠 Гнев',                url: 'https://files.catbox.moe/p6q25k.png', group: 'emo' },
+          awkward_smile: { label: '15. 😅 Натянутая улыбка',    url: 'https://files.catbox.moe/4fh71r.png', group: 'emo' },
+          surprised:     { label: '16. 😮 Удивление',           url: 'https://files.catbox.moe/93o9t9.png', group: 'emo' }
+        },
+        backgrounds: {
+          kitchen_video: {
+            type: 'video',
+            label: '🎬 Квартира, кухня',
+            url: 'https://files.catbox.moe/ogolx0.mp4',
+            zones: ['Ёлка и холодильник', 'Кухня и чайник', 'Окно и ночной город']
+          },
+          street_video: {
+            type: 'video',
+            label: '🌙 Улица у подъезда',
+            url: 'https://files.catbox.moe/fwuykx.mp4',
+            zones: ['Левый край улицы', 'Фонарный столб', 'Подъезд и дома']
+          },
+          kitchen_dark:  { type: 'svg', label: '🕯️ Тёмная кухня (запасн.)' },
+          hallway_door:  { type: 'svg', label: '🚪 Прихожая (запасн.)' },
+          staircase_31:  { type: 'svg', label: '🩸 Подъезд 31 (запасн.)' }
+        }
+      };
+
+      const VOICE_CLIPS = {
+        liya_scene1_reply: null
+      };
+
+      const CONFIG = {
+        MASHA_NAME: 'Маша',
+        LIYA_NAME: 'Лия',
+        SHOW_DEV_PANEL: true,
+        TYPE_SPEED_MS: 24,
+        BLINK_DURATION_MS: 145,
+        BLINK_MIN_GAP_MS: 2800,
+        BLINK_MAX_GAP_MS: 5400
+      };
+
+      /* =========================================================================
+         2. УМНЫЙ ЗАГРУЗЧИК СПРАЙТОВ (ОЧЕРЕДЬ ПО 2 ФАЙЛА + АВТО-ПОВТОР БЕЗ КЭША)
+            Решает проблему Catbox over 4G+VPN: не открывает 41 соединение разом,
+            а скачивает аккуратно и умеет принудительно перекачивать обрезанные PNG!
+         ========================================================================= */
+      const resolvedUrls = {}; // { "liya:neutral": "url?r=..." }
+      const preloadedImages = {};
+      const preloadStatusEl = document.getElementById('preloadStatus');
+
+      function getAssetKey(charId, emo) {
+        return `${charId}:${emo}`;
+      }
+
+      function getResolvedUrl(charId, emo) {
+        const k = getAssetKey(charId, emo);
+        return resolvedUrls[k] || ASSETS[charId][emo].url;
+      }
+
+      function loadSingleImageWithRetry(charId, emo, forceFresh = false, maxAttempts = 3) {
+        return new Promise((resolve) => {
+          const baseUrl = ASSETS[charId][emo].url;
+          const k = getAssetKey(charId, emo);
+          let attempt = 0;
+
+          function tryLoad() {
+            attempt++;
+            const img = new Image();
+            img.decoding = 'async';
+            const bust = (forceFresh || attempt > 1) ? `?r=${Date.now()}_${attempt}` : '';
+            const finalUrl = baseUrl + bust;
+
+            img.onload = () => {
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                resolvedUrls[k] = finalUrl;
+                preloadedImages[k] = img;
+                resolve({ ok: true, url: finalUrl, w: img.naturalWidth, h: img.naturalHeight });
+              } else if (attempt < maxAttempts) {
+                setTimeout(tryLoad, 450 * attempt);
+              } else {
+                resolve({ ok: false, url: finalUrl });
+              }
+            };
+
+            img.onerror = () => {
+              if (attempt < maxAttempts) {
+                setTimeout(tryLoad, 550 * attempt);
+              } else {
+                resolve({ ok: false, url: finalUrl });
+              }
+            };
+
+            img.src = finalUrl;
+          }
+
+          tryLoad();
+        });
+      }
+
+      // Аккуратная фоновая предзагрузка ключевых спрайтов Сцены 1 по 2 за раз (не забивает VPN!)
+      async function preloadPrioritySprites() {
+        const priority = [
+          ['liya', 'smile'], ['masha', 'smile'],
+          ['liya', 'neutral'], ['liya', 'blink'],
+          ['masha', 'neutral'], ['masha', 'blink'],
+          ['liya', 'thinking'], ['liya', 'surprised'],
+          ['liya', 'big_smile'], ['masha', 'big_smile']
+        ];
+
+        let done = 0;
+        const total = priority.length;
+        preloadStatusEl.textContent = `Загрузка спрайтов Сцены 1: 0/${total}…`;
+
+        // Качаем строго по 2 параллельно, чтобы Catbox + VPN не обрывали потоки
+        let cursor = 0;
+        async function worker() {
+          while (cursor < priority.length) {
+            const [cId, emo] = priority[cursor++];
+            const res = await loadSingleImageWithRetry(cId, emo, true, 3);
+            done++;
+            preloadStatusEl.textContent = done < total
+              ? `Загрузка спрайтов Сцены 1: ${done}/${total}…`
+              : `✅ Спрайты Сцены 1 готовы`;
+            if (res.ok) {
+              if (cId === 'masha' && emo === 'smile') {
+                const pm = document.getElementById('preview-masha');
+                pm.src = res.url;
+                pm.classList.remove('hidden-layer');
+              }
+              if (cId === 'liya'  && emo === 'smile') {
+                const pl = document.getElementById('preview-liya');
+                pl.src = res.url;
+                pl.classList.remove('hidden-layer');
+              }
+              if (charState[cId].show && charState[cId].emo === emo) applySpriteVisibility();
+              if (emo === 'blink') {
+                applySpriteVisibility();
+              }
+            }
+          }
+        }
+
+        await Promise.all([worker(), worker()]);
+        // После загрузки спокойных и моргающих кадров — автоматически выравниваем их 1-в-1!
+        autoAlignBlinkPair('liya');
+        autoAlignBlinkPair('masha');
+      }
+
+      /* =========================================================================
+         2.5. АВТО-ВЫРАВНИВАНИЕ МОРГАНИЯ 1-В-1 + ДЕТЕКТОР ОБРЕЗАННЫХ PNG
+              Находит точные границы персонажа на скрытом canvas и подгоняет кадр
+              моргания точно под размер и позицию спокойного спрайта (0 прыжков!).
+         ========================================================================= */
+      const alignedBlinkUrls = {}; // { liya: 'blob:...', masha: 'blob:...' }
+      const blinkAlignStatus = { liya: 'pending', masha: 'pending' };
+
+      function loadCorsImage(url) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          const sep = url.includes('?') ? '&' : '?';
+          img.onload = () => {
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
+            else resolve(null);
+          };
+          img.onerror = () => resolve(null);
+          img.src = url + sep + 'cors=1';
+        });
+      }
+
+      function measureNormalizedBounds(img) {
+        try {
+          const maxProbe = 360;
+          const scale = Math.min(1, maxProbe / Math.max(img.naturalWidth, img.naturalHeight));
+          const pw = Math.max(1, Math.round(img.naturalWidth * scale));
+          const ph = Math.max(1, Math.round(img.naturalHeight * scale));
+          const cv = document.createElement('canvas');
+          cv.width = pw;
+          cv.height = ph;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          cx.drawImage(img, 0, 0, pw, ph);
+          const data = cx.getImageData(0, 0, pw, ph).data;
+
+          let minX = pw, minY = ph, maxX = -1, maxY = -1;
+          let bottomOpaque = 0;
+          const bottomRow = Math.floor(ph * 0.56);
+
+          for (let y = 0; y < ph; y++) {
+            const off = y * pw * 4;
+            for (let x = 0; x < pw; x++) {
+              if (data[off + x * 4 + 3] > 24) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                if (y >= bottomRow) bottomOpaque++;
+              }
+            }
+          }
+          if (maxX < minX || maxY < minY) return { empty: true, truncated: true };
+          const maxYRatio = (maxY + 1) / ph;
+          const truncated = (maxYRatio < 0.58 || bottomOpaque < 25);
+          return {
+            empty: false,
+            truncated,
+            maxYRatio,
+            minX: minX / pw,
+            minY: minY / ph,
+            bw: (maxX - minX + 1) / pw,
+            bh: (maxY - minY + 1) / ph,
+            cx: ((minX + maxX) / 2) / pw
+          };
+        } catch (e) {
+          return null; // CORS blocked
+        }
+      }
+
+      function updateAlignBadge() {
+        const badge = document.getElementById('blinkAlignBadge');
+        if (!badge) return;
+        if (blinkAlignStatus.liya === 'ok' && blinkAlignStatus.masha === 'ok') {
+          badge.textContent = 'Выравнивание: ✅ 1-в-1';
+        } else if (blinkAlignStatus.liya === 'fallback' || blinkAlignStatus.masha === 'fallback') {
+          badge.textContent = 'Выравнивание: CSS-режим';
+        } else {
+          badge.textContent = 'Выравнивание: ⏳…';
+        }
+      }
+
+      async function autoAlignBlinkPair(charId) {
+        const openUrl  = ASSETS[charId].neutral.url;
+        const blinkUrl = ASSETS[charId].blink.url;
+        const [imgOpen, imgBlink] = await Promise.all([loadCorsImage(openUrl), loadCorsImage(blinkUrl)]);
+
+        if (!imgOpen || !imgBlink) {
+          blinkAlignStatus[charId] = 'fallback';
+          // Страховочная подстройка масштаба для Лии, если браузер заблокировал CORS canvas
+          if (charId === 'liya') {
+            charImgs.liya.blink.style.transform = 'translateY(-1.8%) scale(1.135)';
+          }
+          updateAlignBadge();
+          return;
+        }
+
+        const bOpen  = measureNormalizedBounds(imgOpen);
+        const bBlink = measureNormalizedBounds(imgBlink);
+        if (!bOpen || !bBlink || bOpen.empty || bBlink.empty || bOpen.truncated || bBlink.truncated) {
+          blinkAlignStatus[charId] = 'fallback';
+          if (charId === 'liya') {
+            charImgs.liya.blink.style.transform = 'translateY(-1.8%) scale(1.135)';
+          }
+          updateAlignBadge();
+          return;
+        }
+
+        // Создаём чистый выровненный кадр моргания в ТОЧНЫХ пропорциях и рамках спокойного спрайта
+        const maxOut = 1024;
+        const ratio = Math.min(1, maxOut / Math.max(imgOpen.naturalWidth, imgOpen.naturalHeight));
+        const outW = Math.max(1, Math.round(imgOpen.naturalWidth * ratio));
+        const outH = Math.max(1, Math.round(imgOpen.naturalHeight * ratio));
+
+        const nBoxW   = bOpen.bw * outW;
+        const nBoxH   = bOpen.bh * outH;
+        const nBoxCx  = bOpen.cx * outW;
+        const nBoxTop = bOpen.minY * outH;
+
+        const bW2     = imgBlink.naturalWidth;
+        const bH2     = imgBlink.naturalHeight;
+        const bBoxW   = bBlink.bw * bW2;
+        const bBoxH   = bBlink.bh * bH2;
+        const bBoxCx  = bBlink.cx * bW2;
+        const bBoxTop = bBlink.minY * bH2;
+
+        const scaleX = nBoxW / bBoxW;
+        const scaleY = nBoxH / bBoxH;
+        const diffRatio = Math.abs(scaleX - scaleY) / Math.max(scaleX, scaleY);
+        const s = diffRatio < 0.045 ? (scaleX + scaleY) * 0.5 : scaleX;
+
+        const drawW = bW2 * s;
+        const drawH = bH2 * s;
+        const drawX = nBoxCx - bBoxCx * s;
+        const drawY = nBoxTop - bBoxTop * s;
+
+        const outCv = document.createElement('canvas');
+        outCv.width = outW;
+        outCv.height = outH;
+        const outCtx = outCv.getContext('2d');
+        outCtx.imageSmoothingEnabled = true;
+        outCtx.imageSmoothingQuality = 'high';
+        outCtx.drawImage(imgBlink, drawX, drawY, drawW, drawH);
+
+        outCv.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          alignedBlinkUrls[charId] = url;
+          resolvedUrls[getAssetKey(charId, 'blink')] = url;
+          const pre = new Image();
+          pre.onload = () => {
+            preloadedImages[getAssetKey(charId, 'blink')] = pre;
+            charImgs[charId].blink.style.transform = '';
+            charImgs[charId].blink.dataset.loadedSrc = url;
+            charImgs[charId].blink.src = url;
+            charImgs[charId].blink.dataset.ready = '1';
+            blinkAlignStatus[charId] = 'ok';
+            updateAlignBadge();
+            applySpriteVisibility();
+          };
+          pre.src = url;
+        }, 'image/png');
+      }
+
+      async function checkImageTruncated(url) {
+        const img = await loadCorsImage(url);
+        if (!img) return null; // неизвестно (нет CORS)
+        const b = measureNormalizedBounds(img);
+        if (!b) return null;
+        return Boolean(b.truncated);
+      }
+
+      /* =========================================================================
+         3. СЦЕНАРИЙ — СЦЕНА 1
+         ========================================================================= */
+      const STORY = [
+        {
+          id: 'start',
+          bg: 'kitchen_video',
+          blackScreenIntro: true,
+          meta: '31 декабря • Вечер',
+          horror: false,
+          panTarget: 0.90,
+          autoPan: true,
+          chars: {
+            masha: { show: false, pos: 'left', emo: 'neutral' },
+            liya:  { show: false, pos: 'left', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Окно небольшой съёмной квартиры. За стеклом синие зимние сумерки, неспешно падает снег, светятся жёлтые фонари и чужие гирлянды в доме напротив.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.80,
+          chars: {
+            masha: { show: false },
+            liya:  { show: false }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Внутри комнаты тепло и полутемно — горит только тёплая гирлянда на карнизе.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.72,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«До сих пор немного не верится, что эта квартира — реально наша. Пусть маленькая, пусть съёмная, пусть пол в коридоре скрипит в одном и том же месте.»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.64,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'thinking' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«Когда-то, ещё в школе, мы говорили об этом как о чём-то далёком и почти несбыточном: вот вырастем, съедемся и будем просто спокойно жить, без лишнего шума…»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.56,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'smile' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«…смотреть любимые сериалы и встречать праздники так, как хочется нам. И вот — наш первый Новый год вместе.»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.78,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«Самое непривычное в этом всём — тишина. Не та тяжёлая, перед очередным скандалом, а нормальная, живая.»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.84,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'smile' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«Никто не орёт из соседней комнаты, не надо прислушиваться к шагам и пытаться угадать чужое настроение. Просто пахнет мандаринами, за окном зима, и можно выдохнуть.»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.92,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'thinking' }
+          },
+          speaker: 'thought',
+          speakerName: 'Лия • мысли',
+          voiceStyle: 'thought',
+          text: '«Я снова смотрю вниз, на заснеженный двор. Маши всё нет. Ушла минут сорок назад — «щя быстренько сбегаю в магаз одна, бро»…»'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Из прихожей',
+          panTarget: 0.34,
+          sfx: 'hallway_thump',
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'left', emo: 'surprised' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша (из прихожей)',
+          voiceStyle: 'masha_muffled',
+          typeSpeedMs: 32,
+          text: 'Брооо! Ты там живая? У меня сейчас руки отвалятся! Я тут вообще застряла!'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          pauseBeforeMs: 500,
+          silenceForPause: true,
+          chars: {
+            masha: { show: false },
+            liya:  { show: true, pos: 'center', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          voiceClip: 'liya_scene1_reply',
+          typeSpeedMs: 30,
+          text: 'Да, иду я, иду! Ты чего там набрала на Новый год? Не помри у порога, сейчас помогу!'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: 'Конец Сцены 1 • v10',
+          ambience: { wind: true, clock: true, lofi: true, lofiDelayMs: 300 },
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'big_smile' },
+            liya:  { show: true, pos: 'right', emo: 'big_smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Конец Сцены 1 ✨ Проверь звук в наушниках и открой Галерею — теперь картинки грузятся бережно по 2 штуки, и любую можно перекачать кнопкой 🔄.',
+          choices: [
+            { text: '🔍 Проверить все 41 ссылку (Галерея)', action: 'open_gallery' },
+            { text: '🌙 Посмотреть новый фон: Улица у подъезда', action: 'preview_street' },
+            { text: '↺ Пересмотреть Сцену 1 с начала', next: 'start' }
+          ]
+        }
+      ];
+
+      /* =========================================================================
+         4. DOM-ЭЛЕМЕНТЫ И СОСТОЯНИЕ
+         ========================================================================= */
+      const appEl = document.getElementById('app');
+      const videoBgWrap = document.getElementById('videoBgWrap');
+      const videoPanTrack = document.getElementById('videoPanTrack');
+      const activeBgVideo = document.getElementById('activeBgVideo');
+      const svgBgWrap = document.getElementById('svgBgWrap');
+      const sceneFade = document.getElementById('sceneFade');
+      const topHud = document.getElementById('topHud');
+      const panControls = document.getElementById('panControls');
+      const bottomUi = document.getElementById('bottomUi');
+      const panLeftBtn = document.getElementById('panLeftBtn');
+      const panRightBtn = document.getElementById('panRightBtn');
+      const panAutoPill = document.getElementById('panAutoPill');
+      const panZoneLabel = document.getElementById('panZoneLabel');
+      const stageEl = document.getElementById('stage');
+
+      const sceneMetaEl = document.getElementById('sceneMeta');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const devToggleBtn = document.getElementById('devToggleBtn');
+      const devPanel = document.getElementById('devPanel');
+      const choicesBox = document.getElementById('choicesBox');
+      const dialogueBox = document.getElementById('dialogueBox');
+      const speakerTag = document.getElementById('speakerTag');
+      const dialogueText = document.getElementById('dialogueText');
+      const nextHint = document.getElementById('nextHint');
+      const titleScreen = document.getElementById('titleScreen');
+      const startGameBtn = document.getElementById('startGameBtn');
+      const openPreviewBtn = document.getElementById('openPreviewBtn');
+      const openGalleryBtn = document.getElementById('openGalleryBtn');
+      const openGalleryFromDevBtn = document.getElementById('openGalleryFromDevBtn');
+      const galleryModal = document.getElementById('galleryModal');
+      const galleryBody = document.getElementById('galleryBody');
+      const galleryStats = document.getElementById('galleryStats');
+      const closeGalleryBtn = document.getElementById('closeGalleryBtn');
+      const retryFailedBtn = document.getElementById('retryFailedBtn');
+
+      const charSlots = {
+        masha: document.getElementById('slot-masha'),
+        liya:  document.getElementById('slot-liya')
+      };
+
+      const charImgs = {
+        masha: { blink: document.getElementById('masha-blink'), main: document.getElementById('masha-main') },
+        liya:  { blink: document.getElementById('liya-blink'),  main: document.getElementById('liya-main') }
+      };
+
+      const charState = {
+        masha: { show: false, pos: 'left',  emo: 'neutral', isBlinking: false },
+        liya:  { show: false, pos: 'right', emo: 'neutral', isBlinking: false }
+      };
+
+      const gameState = {
+        stepIndex: 0,
+        soundOn: true,
+        autoBlink: true,
+        isTyping: false,
+        isPaused: false,
+        inIntro: false,
+        fullText: '',
+        typeTimer: null,
+        pauseTimer: null,
+        introTimers: [],
+        currentBg: 'kitchen_video',
+        loadedVideoBgId: null,
+        waitingChoice: false
+      };
+
+      if (!CONFIG.SHOW_DEV_PANEL) devToggleBtn.style.display = 'none';
+
+      /* =========================================================================
+         5. АДАПТИВНЫЙ ВИДЕО-ФОН (ОДИН <VIDEO>, ГРУЗИТСЯ ПО ТРЕБОВАНИЮ)
+         ========================================================================= */
+      const videoAspects = {};
+
+      activeBgVideo.muted = true;
+      activeBgVideo.loop = true;
+      activeBgVideo.playsInline = true;
+      activeBgVideo.setAttribute('playsinline', '');
+      activeBgVideo.setAttribute('webkit-playsinline', '');
+      activeBgVideo.setAttribute('muted', '');
+
+      activeBgVideo.addEventListener('loadedmetadata', () => {
+        if (activeBgVideo.videoWidth > 0 && activeBgVideo.videoHeight > 0 && gameState.loadedVideoBgId) {
+          videoAspects[gameState.loadedVideoBgId] = activeBgVideo.videoWidth / activeBgVideo.videoHeight;
+          updateVideoTrackDimensions();
+        }
+      });
+
+      activeBgVideo.addEventListener('ended', () => {
+        try { activeBgVideo.currentTime = 0; } catch (e) {}
+        tryPlayActiveVideo();
+      });
+
+      function tryPlayActiveVideo() {
+        const info = ASSETS.backgrounds[gameState.currentBg];
+        if (!info || info.type !== 'video') return;
+        activeBgVideo.muted = true;
+        const p = activeBgVideo.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+
+      const panState = {
+        current: 0.90,
+        target: 0.90,
+        autoPan: true,
+        autoPhase: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartPan: 0.90,
+        userHoldUntil: 0,
+        maxShift: 0,
+        canPan: true
+      };
+
+      function updateVideoTrackDimensions() {
+        const vw = appEl.clientWidth || window.innerWidth;
+        const vh = appEl.clientHeight || window.innerHeight;
+        const viewportAspect = vw / Math.max(1, vh);
+        const bgId = gameState.currentBg;
+        const bgInfo = ASSETS.backgrounds[bgId];
+
+        if (!bgInfo || bgInfo.type !== 'video') {
+          panState.canPan = false;
+          panControls.classList.remove('visible');
+          return;
+        }
+
+        const videoAspect = videoAspects[bgId] || (bgId === 'kitchen_video' ? 16 / 9 : viewportAspect);
+        const isWide = videoAspect > viewportAspect * 1.12;
+
+        if (isWide) {
+          const trackW = Math.max(vw, Math.ceil(vh * videoAspect));
+          videoPanTrack.style.width = trackW + 'px';
+          videoPanTrack.style.height = vh + 'px';
+          panState.maxShift = Math.max(0, trackW - vw);
+          panState.canPan = panState.maxShift > 20;
+        } else {
+          videoPanTrack.style.width = vw + 'px';
+          videoPanTrack.style.height = vh + 'px';
+          panState.maxShift = 0;
+          panState.canPan = false;
+        }
+
+        panControls.classList.toggle('visible', panState.canPan);
+        applyPanTransform();
+      }
+
+      function getZoneName(p) {
+        const info = ASSETS.backgrounds[gameState.currentBg];
+        const zones = (info && info.zones) || ['Лево', 'Центр', 'Право'];
+        if (p < 0.30) return zones[0];
+        if (p < 0.66) return zones[1];
+        return zones[2];
+      }
+
+      function applyPanTransform() {
+        if (!panState.canPan) {
+          videoPanTrack.style.transform = 'translate3d(0px, 0, 0)';
+          return;
+        }
+        const clamped = Math.max(0, Math.min(1, panState.current));
+        const tx = -clamped * panState.maxShift;
+        videoPanTrack.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0)`;
+        panZoneLabel.textContent = getZoneName(clamped);
+      }
+
+      function setPanTarget(val, pauseAutoMs = 0) {
+        panState.target = Math.max(0, Math.min(1, val));
+        if (pauseAutoMs > 0) panState.userHoldUntil = performance.now() + pauseAutoMs;
+      }
+
+      let lastPanTs = performance.now();
+      function panLoop(now) {
+        const dt = Math.min(0.05, (now - lastPanTs) / 1000);
+        lastPanTs = now;
+
+        if (panState.canPan && !galleryModal.classList.contains('open')) {
+          if (panState.autoPan && !panState.dragging && now > panState.userHoldUntil) {
+            panState.autoPhase += dt * 0.14;
+            const drift = Math.sin(panState.autoPhase) * 0.16;
+            const desired = Math.max(0.06, Math.min(0.96, panState.target + drift));
+            panState.current += (desired - panState.current) * Math.min(1, dt * 1.4);
+          } else if (!panState.dragging) {
+            panState.current += (panState.target - panState.current) * Math.min(1, dt * 5.0);
+          }
+          applyPanTransform();
+        }
+        requestAnimationFrame(panLoop);
+      }
+      requestAnimationFrame(panLoop);
+      window.addEventListener('resize', updateVideoTrackDimensions);
+
+      function onPanPointerDown(clientX) {
+        if (!panState.canPan || gameState.inIntro) return;
+        panState.dragging = true;
+        panState.dragStartX = clientX;
+        panState.dragStartPan = panState.current;
+        panState.userHoldUntil = performance.now() + 7000;
+      }
+      function onPanPointerMove(clientX) {
+        if (!panState.dragging || panState.maxShift <= 0) return;
+        const dx = clientX - panState.dragStartX;
+        const deltaPan = -dx / (panState.maxShift * 0.85);
+        panState.current = Math.max(0, Math.min(1, panState.dragStartPan + deltaPan));
+        panState.target = panState.current;
+        applyPanTransform();
+      }
+      function onPanPointerUp() {
+        if (!panState.dragging) return;
+        panState.dragging = false;
+        panState.userHoldUntil = performance.now() + 6000;
+      }
+
+      stageEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onPanPointerDown(e.touches[0].clientX);
+      }, { passive: true });
+      stageEl.addEventListener('touchmove', (e) => {
+        if (panState.dragging && e.touches.length === 1) onPanPointerMove(e.touches[0].clientX);
+      }, { passive: true });
+      stageEl.addEventListener('touchend', onPanPointerUp);
+      stageEl.addEventListener('mousedown', (e) => onPanPointerDown(e.clientX));
+      window.addEventListener('mousemove', (e) => onPanPointerMove(e.clientX));
+      window.addEventListener('mouseup', onPanPointerUp);
+
+      panLeftBtn.addEventListener('click', () => setPanTarget(Math.max(0, panState.current - 0.36), 8000));
+      panRightBtn.addEventListener('click', () => setPanTarget(Math.min(1, panState.current + 0.36), 8000));
+      panAutoPill.addEventListener('click', () => {
+        if (panState.current > 0.65) setPanTarget(0.45, 7000);
+        else if (panState.current > 0.25) setPanTarget(0.05, 7000);
+        else setPanTarget(0.92, 7000);
+      });
+
+      /* =========================================================================
+         6. ЧИСТЫЙ АУДИО-ДВИЖОК ДЛЯ НАУШНИКОВ (БЕЗ ТРЕСКА И ЩЕЛЧКОВ!)
+            - latencyHint: 'playback' (стабильный буфер для Bluetooth-наушников)
+            - DynamicsCompressorNode на выходе (ноль перегруза и клиппинга)
+            - Кроссфейд цикла шума ветра (ноль щелчков на стыке)
+            - Плавные огибающие на всех нотах, часах и бипах
+         ========================================================================= */
+      const SoundEngine = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let compressor = null;
+        let ambientGain = null;
+        let windGain = null;
+        let clockGain = null;
+        let lofiGain = null;
+        let voiceGain = null;
+
+        let windRunning = false;
+        let clockTimer = null;
+        let clockTickToggle = false;
+        let lofiTimer = null;
+        let lofiBarIndex = 0;
+        let lofiStartTimeout = null;
+        let isDucked = false;
+
+        function init() {
+          if (!gameState.soundOn) return null;
+          try {
+            if (!ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              try {
+                ctx = new AC({ latencyHint: 'playback' });
+              } catch (e) {
+                ctx = new AC();
+              }
+
+              // Мягкий компрессор-лимитер на мастере: защищает уши от любых пиков и треска
+              compressor = ctx.createDynamicsCompressor();
+              compressor.threshold.value = -16;
+              compressor.knee.value = 24;
+              compressor.ratio.value = 6;
+              compressor.attack.value = 0.015;
+              compressor.release.value = 0.22;
+
+              masterGain = ctx.createGain();
+              masterGain.gain.value = 0.78;
+              masterGain.connect(compressor);
+              compressor.connect(ctx.destination);
+
+              ambientGain = ctx.createGain();
+              ambientGain.gain.value = 1.0;
+              ambientGain.connect(masterGain);
+
+              windGain = ctx.createGain();
+              windGain.gain.value = 0.0;
+              windGain.connect(ambientGain);
+
+              clockGain = ctx.createGain();
+              clockGain.gain.value = 0.0;
+              clockGain.connect(ambientGain);
+
+              lofiGain = ctx.createGain();
+              lofiGain.gain.value = 0.0;
+              lofiGain.connect(ambientGain);
+
+              voiceGain = ctx.createGain();
+              voiceGain.gain.value = 0.85;
+              voiceGain.connect(masterGain);
+            }
+            if (ctx.state === 'suspended') ctx.resume();
+            return ctx;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function stopAmbienceImmediate() {
+          clearTimeout(lofiStartTimeout);
+          if (!ctx) return;
+          isDucked = true;
+          const now = ctx.currentTime;
+          [windGain, clockGain, lofiGain].forEach((g) => {
+            if (!g) return;
+            g.gain.cancelScheduledValues(now);
+            g.gain.setTargetAtTime(0.0, now, 0.04);
+          });
+          ambientGain.gain.cancelScheduledValues(now);
+          ambientGain.gain.setTargetAtTime(1.0, now, 0.05);
+        }
+
+        // Бесшовный мягкий зимний ветер (кроссфейд буфера убирает щелчок на стыке цикла!)
+        function startWind() {
+          const c = init();
+          if (!c) return;
+          isDucked = false;
+          if (!windRunning) {
+            windRunning = true;
+            const sr = c.sampleRate;
+            const loopSec = 6;
+            const fadeSamples = Math.floor(sr * 0.6);
+            const rawLen = sr * loopSec + fadeSamples;
+            const raw = new Float32Array(rawLen);
+
+            // Мягкий броуновский/розовый шум без резких высокочастотных иголок
+            let lastOut = 0;
+            for (let i = 0; i < rawLen; i++) {
+              const white = Math.random() * 2 - 1;
+              lastOut = (lastOut + 0.028 * white) / 1.028;
+              raw[i] = lastOut * 1.4;
+            }
+
+            // Бесшовный кроссфейд конца с началом
+            const loopLen = sr * loopSec;
+            const buf = c.createBuffer(1, loopLen, sr);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < loopLen; i++) {
+              data[i] = raw[i];
+            }
+            for (let i = 0; i < fadeSamples; i++) {
+              const t = i / fadeSamples; // 0..1
+              const a = Math.cos(t * Math.PI * 0.5);
+              const b = Math.sin(t * Math.PI * 0.5);
+              data[i] = raw[loopLen + i] * a + raw[i] * b;
+            }
+
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+
+            const lp = c.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 260;
+            lp.Q.value = 0.9;
+
+            const lfo = c.createOscillator();
+            const lfoDepth = c.createGain();
+            lfo.type = 'sine';
+            lfo.frequency.value = 0.09;
+            lfoDepth.gain.value = 85;
+            lfo.connect(lfoDepth);
+            lfoDepth.connect(lp.frequency);
+
+            src.connect(lp);
+            lp.connect(windGain);
+            src.start();
+            lfo.start();
+          }
+
+          const now = c.currentTime;
+          windGain.gain.cancelScheduledValues(now);
+          windGain.gain.setValueAtTime(windGain.gain.value, now);
+          windGain.gain.linearRampToValueAtTime(0.24, now + 2.4);
+        }
+
+        // Мягкое, еле слышное тёплое тиканье часов (без резкого щелчка)
+        function playOneClockTick() {
+          if (!ctx || !gameState.soundOn || isDucked || clockGain.gain.value < 0.01) return;
+          const now = ctx.currentTime + 0.02;
+          clockTickToggle = !clockTickToggle;
+          const freq = clockTickToggle ? 920 : 760;
+
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const lp = ctx.createBiquadFilter();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.03);
+
+          lp.type = 'lowpass';
+          lp.frequency.value = 1100;
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.024, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+
+          osc.connect(lp); lp.connect(g); g.connect(clockGain);
+          osc.start(now); osc.stop(now + 0.05);
+        }
+
+        function startClock() {
+          const c = init();
+          if (!c) return;
+          isDucked = false;
+          const now = c.currentTime;
+          clockGain.gain.cancelScheduledValues(now);
+          clockGain.gain.setValueAtTime(clockGain.gain.value, now);
+          clockGain.gain.linearRampToValueAtTime(0.45, now + 1.8);
+          if (!clockTimer) {
+            clockTimer = setInterval(playOneClockTick, 1000);
+          }
+        }
+
+        // Уютный мягкий зимний Lo-Fi (чистые синусы/тёплый Rhodes без клиппинга)
+        const LOFI_CHORDS = [
+          { bass: 87.31,  notes: [174.61, 220.00, 261.63, 329.63], melody: [523.25, 659.25] },
+          { bass: 82.41,  notes: [164.81, 196.00, 246.94],         melody: [493.88, 587.33] },
+          { bass: 73.42,  notes: [146.83, 174.61, 220.00, 261.63], melody: [440.00, 523.25] },
+          { bass: 65.41,  notes: [130.81, 164.81, 196.00, 246.94], melody: [392.00, 493.88] },
+          { bass: 110.00, notes: [164.81, 196.00, 246.94],         melody: [659.25, 523.25] },
+          { bass: 73.42,  notes: [146.83, 174.61, 220.00, 261.63], melody: [440.00, 523.25] },
+          { bass: 98.00,  notes: [146.83, 174.61, 246.94],         melody: [587.33, 440.00] },
+          { bass: 65.41,  notes: [130.81, 164.81, 196.00, 246.94], melody: [523.25, 392.00] }
+        ];
+
+        function playSoftPadNote(freq, startTime, duration, vol) {
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(950, startTime);
+          lp.frequency.exponentialRampToValueAtTime(420, startTime + duration);
+
+          // Мягкая атака 90ms и плавный хвост: НИКАКИХ щелчков
+          g.gain.setValueAtTime(0.0001, startTime);
+          g.gain.linearRampToValueAtTime(vol, startTime + 0.09);
+          g.gain.exponentialRampToValueAtTime(vol * 0.45, startTime + duration * 0.55);
+          g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+          osc.connect(lp); lp.connect(g); g.connect(lofiGain);
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.08);
+        }
+
+        function playWinterBell(freq, startTime, vol) {
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+          g.gain.setValueAtTime(0.0001, startTime);
+          g.gain.linearRampToValueAtTime(vol, startTime + 0.035);
+          g.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.8);
+          osc.connect(g); g.connect(lofiGain);
+          osc.start(startTime); osc.stop(startTime + 1.85);
+        }
+
+        function scheduleLofiBar() {
+          if (!ctx || !gameState.soundOn || document.hidden) return;
+          const now = ctx.currentTime + 0.08; // Небольшой lookahead против джиттера на мобильном!
+          const bar = LOFI_CHORDS[lofiBarIndex % LOFI_CHORDS.length];
+          lofiBarIndex++;
+
+          playSoftPadNote(bar.bass, now, 3.2, 0.085);
+          bar.notes.forEach((n, idx) => playSoftPadNote(n, now + idx * 0.06, 3.0, 0.042));
+          bar.melody.forEach((mFreq, idx) => playWinterBell(mFreq, now + 0.65 + idx * 1.15, 0.022));
+        }
+
+        function startLofi(delayMs = 0) {
+          const c = init();
+          if (!c) return;
+          clearTimeout(lofiStartTimeout);
+          lofiStartTimeout = setTimeout(() => {
+            if (!gameState.soundOn) return;
+            const now = c.currentTime;
+            lofiGain.gain.cancelScheduledValues(now);
+            lofiGain.gain.setValueAtTime(lofiGain.gain.value, now);
+            lofiGain.gain.linearRampToValueAtTime(0.58, now + 3.6);
+            if (!lofiTimer) {
+              scheduleLofiBar();
+              lofiTimer = setInterval(scheduleLofiBar, 3400);
+            }
+          }, delayMs);
+        }
+
+        function duckForSilence() {
+          const c = init();
+          if (!c) return;
+          isDucked = true;
+          const now = c.currentTime;
+          ambientGain.gain.cancelScheduledValues(now);
+          ambientGain.gain.setTargetAtTime(0.0005, now, 0.05);
+        }
+
+        function restoreAmbience(fadeSec = 1.6) {
+          const c = init();
+          if (!c) return;
+          isDucked = false;
+          const now = c.currentTime;
+          ambientGain.gain.cancelScheduledValues(now);
+          ambientGain.gain.setValueAtTime(ambientGain.gain.value, now);
+          ambientGain.gain.linearRampToValueAtTime(1.0, now + fadeSec);
+        }
+
+        // Мягкие, приятные для наушников бипы в стиле Undertale
+        function playVoiceBlip(style, charCode = 65) {
+          const c = init();
+          if (!c || style === 'silent') return;
+          const now = c.currentTime + 0.015;
+          const jitter = ((charCode * 37) % 11) - 5;
+
+          if (style === 'thought') {
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300 + jitter * 4, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.012, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0003, now + 0.042);
+            osc.connect(g); g.connect(voiceGain);
+            osc.start(now); osc.stop(now + 0.048);
+            return;
+          }
+
+          if (style === 'masha_muffled' || style === 'masha') {
+            const muffled = (style === 'masha_muffled');
+            const baseFreq = 540 + jitter * 10;
+            const osc = c.createOscillator();
+            const lp = c.createBiquadFilter();
+            const g = c.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.05, now + 0.052);
+
+            lp.type = 'lowpass';
+            lp.frequency.value = muffled ? 740 : 1900;
+
+            const vol = muffled ? 0.058 : 0.068;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(vol, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.068);
+
+            osc.connect(lp); lp.connect(g); g.connect(voiceGain);
+            osc.start(now); osc.stop(now + 0.076);
+            return;
+          }
+
+          if (style === 'liya') {
+            const baseFreq = 370 + jitter * 7;
+            const osc = c.createOscillator();
+            const lp = c.createBiquadFilter();
+            const g = c.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, now + 0.056);
+
+            lp.type = 'lowpass';
+            lp.frequency.value = 1350;
+
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.072, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.07);
+
+            osc.connect(lp); lp.connect(g); g.connect(voiceGain);
+            osc.start(now); osc.stop(now + 0.078);
+          }
+        }
+
+        function playSfx(name) {
+          const c = init();
+          if (!c) return;
+          const now = c.currentTime + 0.02;
+          if (name === 'hallway_thump') {
+            [0, 0.18].forEach((off, idx) => {
+              const osc = c.createOscillator();
+              const lp = c.createBiquadFilter();
+              const g = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(idx === 0 ? 90 : 120, now + off);
+              osc.frequency.exponentialRampToValueAtTime(38, now + off + 0.12);
+              lp.type = 'lowpass';
+              lp.frequency.value = 280;
+              g.gain.setValueAtTime(0.001, now + off);
+              g.gain.linearRampToValueAtTime(0.16, now + off + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+              osc.connect(lp); lp.connect(g); g.connect(masterGain);
+              osc.start(now + off); osc.stop(now + off + 0.17);
+            });
+          }
+        }
+
+        let activeVoiceAudio = null;
+        function playVoiceClip(clipKey) {
+          if (!gameState.soundOn || !clipKey || !VOICE_CLIPS[clipKey]) return false;
+          try {
+            if (activeVoiceAudio) {
+              activeVoiceAudio.pause();
+              activeVoiceAudio = null;
+            }
+            activeVoiceAudio = new Audio(VOICE_CLIPS[clipKey]);
+            activeVoiceAudio.play().catch(() => {});
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function setMuted(muted) {
+          if (!masterGain || !ctx) return;
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(muted ? 0 : 0.78, now, 0.04);
+        }
+
+        return {
+          init, stopAmbienceImmediate, startWind, startClock, startLofi,
+          duckForSilence, restoreAmbience, playVoiceBlip, playSfx, playVoiceClip, setMuted
+        };
+      })();
+
+      /* =========================================================================
+         7. УПРАВЛЕНИЕ 2-СЛОЙНЫМИ СПРАЙТАМИ И МОРГАНИЕМ
+         ========================================================================= */
+      const blinkTimers = { masha: null, liya: null };
+      const blinkResetTimers = { masha: null, liya: null };
+
+      function setSafeLayerSrc(imgEl, charId, emo, onReady) {
+        const key = getAssetKey(charId, emo);
+        const cached = preloadedImages[key];
+        const targetUrl = getResolvedUrl(charId, emo);
+
+        if (cached && cached.complete && cached.naturalWidth > 0) {
+          if (imgEl.dataset.loadedSrc !== targetUrl) {
+            imgEl.dataset.loadedSrc = targetUrl;
+            imgEl.src = targetUrl;
+          }
+          imgEl.dataset.ready = '1';
+          if (onReady) onReady();
+          return;
+        }
+
+        if (imgEl.dataset.pendingKey === key) return;
+        imgEl.dataset.pendingKey = key;
+
+        loadSingleImageWithRetry(charId, emo, false, 3).then((res) => {
+          if (imgEl.dataset.pendingKey !== key) return;
+          imgEl.dataset.pendingKey = '';
+          if (res.ok) {
+            if (emo === 'blink' || charState[charId].emo === emo) {
+              imgEl.dataset.loadedSrc = res.url;
+              imgEl.src = res.url;
+              imgEl.dataset.ready = '1';
+              if (onReady) onReady();
+            }
+          }
+        });
+      }
+
+      function applySpriteVisibility() {
+        ['masha', 'liya'].forEach((charId) => {
+          const st = charState[charId];
+          const imgs = charImgs[charId];
+          const isNeutral = (st.emo === 'neutral');
+
+          const syncLayers = () => {
+            const curNeutral = (charState[charId].emo === 'neutral');
+            const blinkReady = imgs.blink.dataset.ready === '1';
+            const mainReady  = imgs.main.dataset.ready === '1';
+            const showBlink  = curNeutral && blinkReady && charState[charId].isBlinking;
+            imgs.blink.classList.toggle('hidden-layer', !showBlink);
+            imgs.main.classList.toggle('hidden-layer', !mainReady || showBlink);
+          };
+
+          setSafeLayerSrc(imgs.blink, charId, 'blink', syncLayers);
+          setSafeLayerSrc(imgs.main, charId, st.emo, syncLayers);
+          syncLayers();
+        });
+      }
+
+      function triggerBlink(charId, forceNeutral = false) {
+        const st = charState[charId];
+        if (!st || !st.show) return;
+        if (forceNeutral && st.emo !== 'neutral') {
+          st.emo = 'neutral';
+          syncDevPanelHighlights();
+        }
+        if (st.emo !== 'neutral') return;
+
+        clearTimeout(blinkResetTimers[charId]);
+        st.isBlinking = true;
+        applySpriteVisibility();
+
+        blinkResetTimers[charId] = setTimeout(() => {
+          st.isBlinking = false;
+          applySpriteVisibility();
+        }, CONFIG.BLINK_DURATION_MS);
+      }
+
+      function scheduleNextBlink(charId) {
+        clearTimeout(blinkTimers[charId]);
+        if (!gameState.autoBlink) return;
+        const delay = CONFIG.BLINK_MIN_GAP_MS + Math.random() * (CONFIG.BLINK_MAX_GAP_MS - CONFIG.BLINK_MIN_GAP_MS);
+        blinkTimers[charId] = setTimeout(() => {
+          if (gameState.autoBlink && !document.hidden) triggerBlink(charId, false);
+          scheduleNextBlink(charId);
+        }, delay);
+      }
+
+      function startAutoBlinking() {
+        scheduleNextBlink('masha');
+        scheduleNextBlink('liya');
+      }
+
+      /* =========================================================================
+         8. УПРАВЛЕНИЕ СЦЕНОЙ, ПЕРСОНАЖАМИ И ДИАЛОГОМ
+         ========================================================================= */
+      function clearIntroTimers() {
+        gameState.introTimers.forEach((t) => clearTimeout(t));
+        gameState.introTimers = [];
+        gameState.inIntro = false;
+      }
+
+      function setUiVisible(visible) {
+        [topHud, panControls, bottomUi].forEach((el) => {
+          el.classList.toggle('ui-hidden', !visible);
+        });
+      }
+
+      function setBackground(bgId) {
+        const info = ASSETS.backgrounds[bgId];
+        if (!info) return;
+        gameState.currentBg = bgId;
+        const isVideo = (info.type === 'video');
+
+        videoBgWrap.classList.toggle('active', isVideo);
+        svgBgWrap.classList.toggle('active', !isVideo);
+
+        if (isVideo) {
+          if (gameState.loadedVideoBgId !== bgId) {
+            gameState.loadedVideoBgId = bgId;
+            activeBgVideo.src = info.url;
+            activeBgVideo.load();
+          }
+          tryPlayActiveVideo();
+        } else {
+          activeBgVideo.pause();
+          document.querySelectorAll('.bg-scene').forEach((el) => {
+            el.classList.toggle('active', el.id === `bg-${bgId}`);
+          });
+        }
+
+        updateVideoTrackDimensions();
+        syncDevPanelHighlights();
+      }
+
+      function setHorrorMode(enabled) {
+        appEl.classList.toggle('horror-mode', Boolean(enabled));
+      }
+
+      function setCharacter(charId, patch) {
+        const slot = charSlots[charId];
+        const st = charState[charId];
+        if (!slot || !st) return;
+
+        if (typeof patch.show === 'boolean') st.show = patch.show;
+        if (patch.pos) st.pos = patch.pos;
+        if (patch.emo && ASSETS[charId][patch.emo]) {
+          st.emo = patch.emo;
+          st.isBlinking = false;
+        }
+
+        slot.classList.toggle('visible', st.show);
+        slot.classList.remove('pos-left', 'pos-right', 'pos-center');
+        slot.classList.add(`pos-${st.pos}`);
+        applySpriteVisibility();
+        syncDevPanelHighlights();
+      }
+
+      function setSpeakerFocus(speaker) {
+        const activeId = (speaker === 'masha')
+          ? 'masha'
+          : (speaker === 'liya' || speaker === 'thought')
+            ? 'liya'
+            : null;
+
+        ['masha', 'liya'].forEach((id) => {
+          const slot = charSlots[id];
+          slot.classList.remove('speaking', 'dimmed');
+          if (!charState[id].show) return;
+          if (activeId) slot.classList.add(id === activeId ? 'speaking' : 'dimmed');
+        });
+      }
+
+      function finishTypingInstant() {
+        if (!gameState.isTyping) return;
+        clearInterval(gameState.typeTimer);
+        gameState.typeTimer = null;
+        gameState.isTyping = false;
+        dialogueText.textContent = gameState.fullText;
+        onStepTextFinished();
+      }
+
+      function typeText(text, voiceStyle = 'silent', speedMs = CONFIG.TYPE_SPEED_MS, hasRealVoice = false) {
+        clearInterval(gameState.typeTimer);
+        gameState.fullText = text;
+        gameState.isTyping = true;
+        dialogueText.textContent = '';
+        nextHint.classList.remove('visible');
+
+        let i = 0;
+        let blipCounter = 0;
+        gameState.typeTimer = setInterval(() => {
+          i++;
+          dialogueText.textContent = text.slice(0, i);
+          const ch = text[i - 1] || '';
+          const isLetter = /[А-Яа-яЁёA-Za-z0-9]/.test(ch);
+          if (!hasRealVoice && isLetter && voiceStyle !== 'silent') {
+            blipCounter++;
+            const stepMod = voiceStyle === 'thought' ? 4 : 2;
+            if (blipCounter % stepMod === 1) {
+              SoundEngine.playVoiceBlip(voiceStyle, ch.charCodeAt(0));
+            }
+          }
+          if (i >= text.length) finishTypingInstant();
+        }, speedMs);
+      }
+
+      function onStepTextFinished() {
+        const step = STORY[gameState.stepIndex];
+        if (!step) return;
+        if (Array.isArray(step.choices) && step.choices.length > 0) renderChoices(step.choices);
+        else nextHint.classList.add('visible');
+      }
+
+      function renderChoices(choices) {
+        gameState.waitingChoice = true;
+        choicesBox.innerHTML = '';
+        choices.forEach((choice) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'choice-btn';
+          btn.textContent = choice.text;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            SoundEngine.init();
+            if (choice.action === 'open_gallery') { openGallery(); return; }
+            if (choice.action === 'preview_street') {
+              setBackground('street_video');
+              sceneMetaEl.textContent = '31 декабря • Улица у подъезда';
+              return;
+            }
+            choicesBox.innerHTML = '';
+            gameState.waitingChoice = false;
+            if (choice.next) jumpToId(choice.next);
+            else renderStep(gameState.stepIndex + 1);
+          });
+          choicesBox.appendChild(btn);
+        });
+      }
+
+      function jumpToId(stepId) {
+        const idx = STORY.findIndex((s) => s.id === stepId);
+        if (idx !== -1) renderStep(idx);
+      }
+
+      function applyStepContent(step) {
+        if (step.bg) setBackground(step.bg);
+        if (step.meta) sceneMetaEl.textContent = step.meta;
+        if (typeof step.horror === 'boolean') setHorrorMode(step.horror);
+        if (typeof step.panTarget === 'number') {
+          panState.autoPhase = 0;
+          setPanTarget(step.panTarget, 0);
+        }
+        if (typeof step.autoPan === 'boolean') {
+          panState.autoPan = step.autoPan;
+          syncDevPanelHighlights();
+        }
+        if (step.ambience) {
+          SoundEngine.restoreAmbience(1.6);
+          if (step.ambience.wind) SoundEngine.startWind();
+          if (step.ambience.clock) SoundEngine.startClock();
+          if (step.ambience.lofi) SoundEngine.startLofi(step.ambience.lofiDelayMs || 0);
+        }
+        if (step.sfx) SoundEngine.playSfx(step.sfx);
+
+        if (step.chars) {
+          Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
+        }
+
+        speakerTag.className = '';
+        dialogueText.classList.remove('is-narrator', 'is-thought');
+
+        if (step.speaker === 'masha') {
+          speakerTag.textContent = step.speakerName || CONFIG.MASHA_NAME;
+          speakerTag.classList.add('tag-masha');
+        } else if (step.speaker === 'liya') {
+          speakerTag.textContent = step.speakerName || CONFIG.LIYA_NAME;
+          speakerTag.classList.add('tag-liya');
+        } else if (step.speaker === 'thought') {
+          speakerTag.textContent = step.speakerName || `${CONFIG.LIYA_NAME} • мысли`;
+          speakerTag.classList.add('tag-thought');
+          dialogueText.classList.add('is-thought');
+        } else if (step.speaker === 'horror') {
+          speakerTag.textContent = step.speakerName || '???';
+          speakerTag.classList.add('tag-horror');
+        } else {
+          speakerTag.classList.add('hidden');
+          dialogueText.classList.add('is-narrator');
+        }
+
+        setSpeakerFocus(step.speaker);
+        const textValue = typeof step.text === 'function' ? step.text() : step.text;
+        const hasRealVoice = step.voiceClip ? SoundEngine.playVoiceClip(step.voiceClip) : false;
+        typeText(textValue || '', step.voiceStyle || 'silent', step.typeSpeedMs || CONFIG.TYPE_SPEED_MS, hasRealVoice);
+      }
+
+      function runBlackScreenIntro(step) {
+        clearIntroTimers();
+        gameState.inIntro = true;
+
+        SoundEngine.stopAmbienceImmediate();
+        toggleDevPanel(false);
+        setUiVisible(false);
+        sceneFade.classList.add('solid');
+        void sceneFade.offsetWidth;
+
+        setBackground(step.bg || 'kitchen_video');
+        setHorrorMode(false);
+        sceneMetaEl.textContent = step.meta || '31 декабря • Вечер';
+        if (typeof step.panTarget === 'number') {
+          panState.current = step.panTarget;
+          panState.target = step.panTarget;
+          panState.autoPhase = 0;
+          applyPanTransform();
+        }
+        if (step.chars) {
+          Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
+        }
+        speakerTag.className = 'hidden';
+        dialogueText.textContent = '';
+        nextHint.classList.remove('visible');
+
+        gameState.introTimers.push(setTimeout(() => {
+          SoundEngine.startWind();
+          SoundEngine.startClock();
+          sceneFade.classList.remove('solid');
+        }, 1150));
+
+        gameState.introTimers.push(setTimeout(() => {
+          SoundEngine.startLofi(0);
+        }, 2300));
+
+        gameState.introTimers.push(setTimeout(() => {
+          gameState.inIntro = false;
+          setUiVisible(true);
+          applyStepContent(step);
+        }, 3150));
+      }
+
+      function renderStep(index) {
+        if (index < 0 || index >= STORY.length) return;
+        clearIntroTimers();
+        clearTimeout(gameState.pauseTimer);
+        clearInterval(gameState.typeTimer);
+        gameState.stepIndex = index;
+        gameState.waitingChoice = false;
+        gameState.isPaused = false;
+        dialogueBox.classList.remove('in-pause');
+        choicesBox.innerHTML = '';
+
+        const step = STORY[index];
+
+        if (step.blackScreenIntro) {
+          runBlackScreenIntro(step);
+          return;
+        }
+
+        setUiVisible(true);
+
+        if (step.pauseBeforeMs && step.pauseBeforeMs > 0) {
+          gameState.isPaused = true;
+          dialogueBox.classList.add('in-pause');
+          speakerTag.className = 'hidden';
+          dialogueText.textContent = '…';
+          nextHint.classList.remove('visible');
+          if (step.silenceForPause) SoundEngine.duckForSilence();
+          gameState.pauseTimer = setTimeout(() => {
+            gameState.isPaused = false;
+            dialogueBox.classList.remove('in-pause');
+            applyStepContent(step);
+          }, step.pauseBeforeMs);
+          return;
+        }
+
+        applyStepContent(step);
+      }
+
+      function advanceDialogue() {
+        SoundEngine.init();
+        tryPlayActiveVideo();
+        if (gameState.inIntro || gameState.isPaused) return;
+        if (gameState.isTyping) { finishTypingInstant(); return; }
+        if (gameState.waitingChoice) return;
+
+        const step = STORY[gameState.stepIndex];
+        if (step && step.next) jumpToId(step.next);
+        else if (gameState.stepIndex + 1 < STORY.length) renderStep(gameState.stepIndex + 1);
+      }
+
+      dialogueBox.addEventListener('click', advanceDialogue);
+
+      /* =========================================================================
+         9. ГАЛЕРЕЯ С ПООЧЕРЁДНОЙ ЗАГРУЗКОЙ (ПО 2 ФАЙЛА!) И КНОПКОЙ 🔄 ПЕРЕКАЧКИ
+         ========================================================================= */
+      let galleryBuilt = false;
+      const galleryLoadTasks = [];
+
+      function buildAndRunGallery() {
+        if (galleryBuilt) return;
+        galleryBuilt = true;
+        galleryBody.innerHTML = '';
+        galleryLoadTasks.length = 0;
+
+        const sections = [
+          {
+            title: '😉 Анимации моргания (4 шт.)',
+            items: [
+              { kind: 'img', charId: 'liya',  key: 'neutral', label: 'Лия: глаза открыты', url: ASSETS.liya.neutral.url },
+              { kind: 'img', charId: 'liya',  key: 'blink',   label: 'Лия: глаза закрыты', url: ASSETS.liya.blink.url },
+              { kind: 'img', charId: 'masha', key: 'neutral', label: 'Маша: глаза открыты', url: ASSETS.masha.neutral.url },
+              { kind: 'img', charId: 'masha', key: 'blink',   label: 'Маша: глаза закрыты', url: ASSETS.masha.blink.url }
+            ]
+          },
+          {
+            title: '👧 Эмоции Лии (18 шт.)',
+            items: Object.keys(ASSETS.liya)
+              .filter((k) => k !== 'neutral' && k !== 'blink')
+              .map((k) => ({ kind: 'img', charId: 'liya', key: k, label: ASSETS.liya[k].label, url: ASSETS.liya[k].url }))
+          },
+          {
+            title: '👧 Эмоции Маши (17 шт.)',
+            items: Object.keys(ASSETS.masha)
+              .filter((k) => k !== 'neutral' && k !== 'blink')
+              .map((k) => ({ kind: 'img', charId: 'masha', key: k, label: ASSETS.masha[k].label, url: ASSETS.masha[k].url }))
+          },
+          {
+            title: '🎬 Задние фоны — видео (2 шт.)',
+            items: Object.keys(ASSETS.backgrounds)
+              .filter((k) => ASSETS.backgrounds[k].type === 'video')
+              .map((k) => ({ kind: 'video', bgId: k, label: ASSETS.backgrounds[k].label, url: ASSETS.backgrounds[k].url }))
+          }
+        ];
+
+        const total = sections.reduce((sum, s) => sum + s.items.length, 0);
+
+        function refreshStats() {
+          const okCount   = galleryLoadTasks.filter((t) => t.state === 'ok').length;
+          const warnCount = galleryLoadTasks.filter((t) => t.state === 'warn').length;
+          const errCount  = galleryLoadTasks.filter((t) => t.state === 'err').length;
+          const parts = [`✅ Целых: ${okCount}/${total}`];
+          if (warnCount > 0) parts.push(`⚠️ Обрезано: ${warnCount}`);
+          if (errCount > 0)  parts.push(`❌ Ошибок: ${errCount}`);
+          galleryStats.textContent = parts.join(' • ');
+        }
+
+        sections.forEach((sec) => {
+          const secEl = document.createElement('div');
+          const t = document.createElement('div');
+          t.className = 'gallery-section-title';
+          t.textContent = sec.title;
+          secEl.appendChild(t);
+
+          const grid = document.createElement('div');
+          grid.className = 'gallery-cards';
+
+          sec.items.forEach((item) => {
+            const card = document.createElement('div');
+            card.className = 'asset-card';
+
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'asset-retry-btn';
+            retryBtn.title = 'Перекачать этот файл без кэша';
+            retryBtn.textContent = '🔄';
+
+            const thumb = document.createElement('div');
+            thumb.className = 'asset-thumb' + (item.kind === 'video' ? ' is-video' : '');
+
+            const shortName = item.url.split('/').pop();
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'asset-status';
+            statusSpan.textContent = '⏳ в очереди';
+
+            const mediaEl = item.kind === 'img'
+              ? document.createElement('img')
+              : document.createElement('video');
+
+            if (item.kind === 'video') {
+              mediaEl.muted = true;
+              mediaEl.loop = true;
+              mediaEl.playsInline = true;
+              mediaEl.preload = 'metadata';
+              mediaEl.setAttribute('muted', '');
+              mediaEl.setAttribute('playsinline', '');
+              mediaEl.setAttribute('webkit-playsinline', '');
+            } else {
+              mediaEl.alt = item.label;
+            }
+            thumb.appendChild(mediaEl);
+
+            const task = {
+              item,
+              state: 'pending',
+              async run(forceFresh = false) {
+                task.state = 'loading';
+                card.classList.remove('ok', 'warn', 'err');
+                statusSpan.className = 'asset-status';
+                statusSpan.textContent = '⏳ грузится…';
+                refreshStats();
+
+                if (item.kind === 'img') {
+                  const res = await loadSingleImageWithRetry(item.charId, item.key, forceFresh, 3);
+                  if (res.ok) {
+                    mediaEl.src = res.url;
+                    const isTrunc = await checkImageTruncated(res.url);
+                    card.classList.remove('ok', 'warn', 'err');
+                    if (isTrunc === true) {
+                      task.state = 'warn';
+                      card.classList.add('warn');
+                      statusSpan.className = 'asset-status warn';
+                      statusSpan.textContent = '⚠️ Обрезан!';
+                    } else {
+                      task.state = 'ok';
+                      card.classList.add('ok');
+                      statusSpan.className = 'asset-status ok';
+                      statusSpan.textContent = '✅ OK';
+                    }
+                    if (charState[item.charId].show && charState[item.charId].emo === item.key) {
+                      applySpriteVisibility();
+                    }
+                  } else {
+                    task.state = 'err';
+                    card.classList.add('err');
+                    statusSpan.className = 'asset-status err';
+                    statusSpan.textContent = '❌ Ошибка';
+                  }
+                  refreshStats();
+                } else {
+                  await new Promise((resolve) => {
+                    const bust = forceFresh ? `?r=${Date.now()}` : '';
+                    mediaEl.onloadeddata = () => {
+                      task.state = 'ok';
+                      card.classList.add('ok');
+                      statusSpan.className = 'asset-status ok';
+                      statusSpan.textContent = '✅ OK';
+                      mediaEl.play().catch(() => {});
+                      refreshStats();
+                      resolve();
+                    };
+                    mediaEl.onerror = () => {
+                      task.state = 'err';
+                      card.classList.add('err');
+                      statusSpan.className = 'asset-status err';
+                      statusSpan.textContent = '❌ Ошибка';
+                      refreshStats();
+                      resolve();
+                    };
+                    mediaEl.src = item.url + bust;
+                  });
+                }
+              }
+            };
+
+            galleryLoadTasks.push(task);
+
+            retryBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              task.run(true);
+            });
+
+            const lbl = document.createElement('div');
+            lbl.className = 'asset-label';
+            lbl.textContent = item.label;
+
+            const meta = document.createElement('div');
+            meta.className = 'asset-meta';
+            const fileSpan = document.createElement('span');
+            fileSpan.textContent = shortName;
+            meta.appendChild(fileSpan);
+            meta.appendChild(statusSpan);
+
+            card.appendChild(retryBtn);
+            card.appendChild(thumb);
+            card.appendChild(lbl);
+            card.appendChild(meta);
+
+            card.addEventListener('click', () => {
+              galleryModal.classList.remove('open');
+              titleScreen.classList.add('hidden');
+              clearIntroTimers();
+              sceneFade.classList.remove('solid');
+              setUiVisible(true);
+              toggleDevPanel(false);
+              if (item.kind === 'video') {
+                setBackground(item.bgId);
+                sceneMetaEl.textContent = item.label;
+              } else {
+                const other = item.charId === 'liya' ? 'masha' : 'liya';
+                setCharacter(other, { show: false });
+                if (item.key === 'blink') {
+                  setCharacter(item.charId, { show: true, pos: 'center', emo: 'neutral' });
+                  charState[item.charId].isBlinking = true;
+                  applySpriteVisibility();
+                } else {
+                  setCharacter(item.charId, { show: true, pos: 'center', emo: item.key });
+                }
+                setSpeakerFocus(item.charId);
+                speakerTag.className = item.charId === 'liya' ? 'tag-liya' : 'tag-masha';
+                speakerTag.textContent = item.charId === 'liya' ? CONFIG.LIYA_NAME : CONFIG.MASHA_NAME;
+                dialogueText.classList.remove('is-narrator', 'is-thought');
+                dialogueText.textContent = `Проверка спрайта: ${item.label} (${shortName})`;
+                choicesBox.innerHTML = '';
+              }
+            });
+
+            grid.appendChild(card);
+          });
+
+          secEl.appendChild(grid);
+          galleryBody.appendChild(secEl);
+        });
+
+        refreshStats();
+        runGalleryQueue(galleryLoadTasks, true);
+      }
+
+      async function runGalleryQueue(tasks, forceFresh = true) {
+        let idx = 0;
+        // Строго 2 одновременных потока: Catbox + 4G + VPN не захлёбываются!
+        async function worker() {
+          while (idx < tasks.length) {
+            const t = tasks[idx++];
+            await t.run(forceFresh);
+          }
+        }
+        await Promise.all([worker(), worker()]);
+      }
+
+      function openGallery() {
+        galleryModal.classList.add('open');
+        buildAndRunGallery();
+      }
+
+      retryFailedBtn.addEventListener('click', () => {
+        const failed = galleryLoadTasks.filter((t) => t.state !== 'ok');
+        const list = failed.length > 0 ? failed : galleryLoadTasks;
+        runGalleryQueue(list, true);
+      });
+
+      openGalleryBtn.addEventListener('click', openGallery);
+      openGalleryFromDevBtn.addEventListener('click', () => { toggleDevPanel(false); openGallery(); });
+      closeGalleryBtn.addEventListener('click', () => galleryModal.classList.remove('open'));
+
+      /* =========================================================================
+         10. ПАНЕЛЬ ТЕСТИРОВАНИЯ И КНОПКИ HUD
+         ========================================================================= */
+      soundToggleBtn.addEventListener('click', () => {
+        gameState.soundOn = !gameState.soundOn;
+        soundToggleBtn.textContent = gameState.soundOn ? '🔊' : '🔇';
+        SoundEngine.setMuted(!gameState.soundOn);
+        if (gameState.soundOn) SoundEngine.init();
+      });
+
+      function toggleDevPanel(forceState) {
+        const isOpen = typeof forceState === 'boolean' ? forceState : !devPanel.classList.contains('open');
+        devPanel.classList.toggle('open', isOpen);
+        devToggleBtn.classList.toggle('active', isOpen);
+      }
+      devToggleBtn.addEventListener('click', () => toggleDevPanel());
+
+      startGameBtn.addEventListener('click', () => {
+        SoundEngine.init();
+        tryPlayActiveVideo();
+        sceneFade.classList.add('solid');
+        void sceneFade.offsetWidth;
+        titleScreen.classList.add('hidden');
+        renderStep(0);
+      });
+
+      openPreviewBtn.addEventListener('click', () => {
+        SoundEngine.init();
+        clearIntroTimers();
+        sceneFade.classList.remove('solid');
+        setUiVisible(true);
+        titleScreen.classList.add('hidden');
+        setBackground('kitchen_video');
+        setHorrorMode(false);
+        SoundEngine.startWind();
+        SoundEngine.startClock();
+        SoundEngine.startLofi(200);
+        setCharacter('masha', { show: true, pos: 'left', emo: 'smile' });
+        setCharacter('liya',  { show: true, pos: 'right', emo: 'smile' });
+        setSpeakerFocus('narrator');
+        sceneMetaEl.textContent = 'Тест спрайтов, фонов и звуков';
+        speakerTag.className = 'tag-narrator';
+        speakerTag.textContent = 'Режим просмотра';
+        dialogueText.classList.remove('is-narrator', 'is-thought');
+        dialogueText.textContent = 'Тестируй эмоции, видео-фоны и чистый мягкий звук в «🎭 Меню»!';
+        nextHint.classList.remove('visible');
+        choicesBox.innerHTML = '';
+        toggleDevPanel(true);
+      });
+
+      const devLiyaEmotionsEl    = document.getElementById('devLiyaEmotions');
+      const devLiyaHatEmotionsEl = document.getElementById('devLiyaHatEmotions');
+      const devMashaEmotionsEl   = document.getElementById('devMashaEmotions');
+      const devBgEl              = document.getElementById('devBgButtons');
+      const toggleAutoPanBtn     = document.getElementById('toggleAutoPanBtn');
+      const toggleAutoBlinkBtn   = document.getElementById('toggleAutoBlinkBtn');
+
+      Object.keys(ASSETS.liya).forEach((key) => {
+        if (key === 'blink') return;
+        const item = ASSETS.liya[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dev-chip';
+        btn.dataset.emo = key;
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          setCharacter('liya', { show: true, emo: key });
+          setSpeakerFocus('liya');
+        });
+        if (item.group === 'hat') devLiyaHatEmotionsEl.appendChild(btn);
+        else devLiyaEmotionsEl.appendChild(btn);
+      });
+
+      Object.keys(ASSETS.masha).forEach((key) => {
+        if (key === 'blink') return;
+        const item = ASSETS.masha[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dev-chip';
+        btn.dataset.emo = key;
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          setCharacter('masha', { show: true, emo: key });
+          setSpeakerFocus('masha');
+        });
+        devMashaEmotionsEl.appendChild(btn);
+      });
+
+      Object.keys(ASSETS.backgrounds).forEach((bgId) => {
+        const bg = ASSETS.backgrounds[bgId];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dev-chip';
+        b.dataset.bg = bgId;
+        b.textContent = bg.label;
+        b.addEventListener('click', () => {
+          setBackground(bgId);
+          setHorrorMode(bg.type !== 'video');
+          sceneMetaEl.textContent = bg.label;
+        });
+        devBgEl.appendChild(b);
+      });
+
+      document.getElementById('panPresetTree').addEventListener('click', () => setPanTarget(0.05, 8000));
+      document.getElementById('panPresetStove').addEventListener('click', () => setPanTarget(0.48, 8000));
+      document.getElementById('panPresetWindow').addEventListener('click', () => setPanTarget(0.94, 8000));
+      toggleAutoPanBtn.addEventListener('click', () => {
+        panState.autoPan = !panState.autoPan;
+        syncDevPanelHighlights();
+      });
+
+      document.getElementById('testBlinkLiyaBtn').addEventListener('click', () => {
+        setCharacter('liya', { show: true });
+        triggerBlink('liya', true);
+      });
+      document.getElementById('testBlinkMashaBtn').addEventListener('click', () => {
+        setCharacter('masha', { show: true });
+        triggerBlink('masha', true);
+      });
+      toggleAutoBlinkBtn.addEventListener('click', () => {
+        gameState.autoBlink = !gameState.autoBlink;
+        toggleAutoBlinkBtn.classList.toggle('active', gameState.autoBlink);
+        toggleAutoBlinkBtn.textContent = gameState.autoBlink ? 'Авто-моргание: ВКЛ' : 'Авто-моргание: ВЫКЛ';
+        if (gameState.autoBlink) startAutoBlinking();
+        else {
+          clearTimeout(blinkTimers.masha);
+          clearTimeout(blinkTimers.liya);
+        }
+      });
+
+      document.getElementById('testWindBtn').addEventListener('click', () => {
+        SoundEngine.restoreAmbience(0.6);
+        SoundEngine.startWind();
+        SoundEngine.startClock();
+      });
+      document.getElementById('testLofiBtn').addEventListener('click', () => {
+        SoundEngine.restoreAmbience(0.6);
+        SoundEngine.startLofi(0);
+      });
+      document.getElementById('testMashaBeepBtn').addEventListener('click', () => {
+        [0, 95, 190, 285, 380].forEach((t, idx) => {
+          setTimeout(() => SoundEngine.playVoiceBlip('masha_muffled', 65 + idx * 3), t);
+        });
+      });
+      document.getElementById('testLiyaBeepBtn').addEventListener('click', () => {
+        [0, 95, 190, 285, 380].forEach((t, idx) => {
+          setTimeout(() => SoundEngine.playVoiceBlip('liya', 70 + idx * 3), t);
+        });
+      });
+
+      function syncDevPanelHighlights() {
+        devLiyaEmotionsEl.querySelectorAll('.dev-chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.emo === charState.liya.emo);
+        });
+        devLiyaHatEmotionsEl.querySelectorAll('.dev-chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.emo === charState.liya.emo);
+        });
+        devMashaEmotionsEl.querySelectorAll('.dev-chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.emo === charState.masha.emo);
+        });
+        devBgEl.querySelectorAll('.dev-chip[data-bg]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.bg === gameState.currentBg);
+        });
+        toggleAutoPanBtn.classList.toggle('active', panState.autoPan);
+        toggleAutoPanBtn.textContent = panState.autoPan ? 'Авто-сдвиг: ВКЛ' : 'Авто-сдвиг: ВЫКЛ';
+      }
+
+      // Старт: загружаем только активный фон кухни и аккуратно предзагружаем Сцену 1
+      setBackground('kitchen_video');
+      syncDevPanelHighlights();
+      applySpriteVisibility();
+      startAutoBlinking();
+      preloadPrioritySprites();
+    })();
+  </script>
+</body>
+</html>
