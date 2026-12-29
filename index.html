@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Подъезд №31 — v10 (Идеальное моргание + Проверка целостности)</title>
+  <title>Подъезд №31 — v18 (Сцена 1 + Сцена 2)</title>
   <style>
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
@@ -116,6 +116,28 @@
     }
     #app.horror-mode #vignette {
       background: radial-gradient(circle at 50% 42%, transparent 24%, rgba(18, 2, 6, 0.92) 100%);
+    }
+
+    #lampFlicker {
+      position: absolute;
+      inset: 0;
+      z-index: 13;
+      pointer-events: none;
+      background: #02030a;
+      opacity: 0;
+    }
+    @keyframes lampBlinkAnim {
+      0%   { opacity: 0; }
+      14%  { opacity: 0.88; }
+      28%  { opacity: 0.08; }
+      40%  { opacity: 0.72; }
+      54%  { opacity: 0; }
+      72%  { opacity: 0.35; }
+      85%  { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    #lampFlicker.flickering {
+      animation: lampBlinkAnim 1.35s ease-in-out 1;
     }
 
     #sceneFade {
@@ -388,8 +410,8 @@
       border: 1px solid rgba(255, 255, 255, 0.22);
     }
     #speakerTag.hidden { display: none; }
-    #speakerTag.tag-masha    { background: linear-gradient(135deg, #d8b4fe, #f0abfc); color: #240c36; }
-    #speakerTag.tag-liya     { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff1f2; }
+    #speakerTag.tag-masha    { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff1f2; }
+    #speakerTag.tag-liya     { background: linear-gradient(135deg, #d8b4fe, #f0abfc); color: #240c36; }
     #speakerTag.tag-thought  { background: rgba(34, 24, 48, 0.96); color: #fbcfe8; border-color: rgba(244, 114, 182, 0.42); }
     #speakerTag.tag-narrator { background: rgba(26, 23, 38, 0.96); color: #cbd5e1; }
     #speakerTag.tag-horror   { background: linear-gradient(135deg, #991b1b, #450a0a); color: #fecaca; border-color: rgba(248,113,113,0.45); }
@@ -518,6 +540,122 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
       color: #e2e8f0;
       font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       ПАНЕЛЬ НАСТРОЕК ЗВУКА (РЕЧЬ / ОКРУЖЕНИЕ / МУЗЫКА)
+       ============================================================ */
+    #settingsPanel {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: calc(var(--safe-top) + 52px);
+      z-index: 42;
+      padding: 14px 15px;
+      border-radius: 18px;
+      background: rgba(12, 10, 20, 0.97);
+      border: 1px solid rgba(244, 114, 182, 0.42);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.88);
+      display: none;
+      flex-direction: column;
+      gap: 13px;
+    }
+    #settingsPanel.open { display: flex; }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .settings-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f9a8d4;
+    }
+    .settings-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .vol-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vol-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .vol-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fbcfe8;
+      min-width: 38px;
+      text-align: right;
+    }
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #e11d48);
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+    .vol-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #e11d48);
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .settings-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 2px;
+    }
+    .settings-reset {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -674,9 +812,8 @@
       gap: 6px;
       cursor: pointer;
     }
-    .asset-card.ok   { border-color: rgba(52, 211, 153, 0.42); }
-    .asset-card.warn { border-color: rgba(251, 191, 36, 0.85); background: rgba(120, 53, 15, 0.28); }
-    .asset-card.err  { border-color: rgba(248, 113, 113, 0.8); background: rgba(127, 29, 29, 0.25); }
+    .asset-card.ok  { border-color: rgba(52, 211, 153, 0.42); }
+    .asset-card.err { border-color: rgba(248, 113, 113, 0.8); background: rgba(127, 29, 29, 0.25); }
 
     .asset-retry-btn {
       position: absolute;
@@ -729,9 +866,8 @@
       font-size: 10.5px;
       color: #94a3b8;
     }
-    .asset-status.ok   { color: #34d399; font-weight: 700; }
-    .asset-status.warn { color: #fbbf24; font-weight: 700; }
-    .asset-status.err  { color: #f87171; font-weight: 700; }
+    .asset-status.ok  { color: #34d399; font-weight: 700; }
+    .asset-status.err { color: #f87171; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -818,6 +954,7 @@
     </div>
 
     <div id="vignette"></div>
+    <div id="lampFlicker"></div>
     <div id="sceneFade"></div>
 
     <!-- ВЕРХНИЙ HUD -->
@@ -827,7 +964,8 @@
         <span id="sceneMeta">31 декабря • Вечер</span>
       </div>
       <div class="hud-actions">
-        <button id="soundToggleBtn" class="hud-btn" type="button" title="Звук и музыка">🔊</button>
+        <button id="soundToggleBtn" class="hud-btn" type="button" title="Вкл / выкл весь звук">🔊</button>
+        <button id="settingsToggleBtn" class="hud-btn" type="button" title="Настройки громкости">⚙️</button>
         <button id="devToggleBtn" class="hud-btn" type="button" title="Меню эмоций, фонов и проверки ссылок">🎭 Меню</button>
       </div>
     </header>
@@ -839,12 +977,44 @@
       <button id="panRightBtn" class="pan-arrow-btn" type="button" title="Посмотреть направо">▶</button>
     </div>
 
+    <!-- ПАНЕЛЬ НАСТРОЕК ЗВУКА -->
+    <aside id="settingsPanel" aria-label="Настройки звука">
+      <div class="settings-header">
+        <span class="settings-title">⚙️ Настройки звука</span>
+        <button id="settingsCloseBtn" class="settings-close" type="button" title="Закрыть">✕</button>
+      </div>
+      <div class="vol-row">
+        <div class="vol-row-top">
+          <label for="volVoiceSlider">🗣️ Речь персонажей</label>
+          <span id="volVoiceVal" class="vol-val">100%</span>
+        </div>
+        <input id="volVoiceSlider" class="vol-slider" type="range" min="0" max="100" step="5" value="100" />
+      </div>
+      <div class="vol-row">
+        <div class="vol-row-top">
+          <label for="volAmbienceSlider">🌬️ Окружающие звуки</label>
+          <span id="volAmbienceVal" class="vol-val">100%</span>
+        </div>
+        <input id="volAmbienceSlider" class="vol-slider" type="range" min="0" max="100" step="5" value="100" />
+      </div>
+      <div class="vol-row">
+        <div class="vol-row-top">
+          <label for="volMusicSlider">🎵 Музыка</label>
+          <span id="volMusicVal" class="vol-val">100%</span>
+        </div>
+        <input id="volMusicSlider" class="vol-slider" type="range" min="0" max="100" step="5" value="100" />
+      </div>
+      <div class="settings-footer">
+        <button id="volResetBtn" class="settings-reset" type="button">↺ Сбросить (100%)</button>
+      </div>
+    </aside>
+
     <!-- ПАНЕЛЬ ТЕСТА -->
     <aside id="devPanel" aria-label="Панель тестирования">
       <div>
         <div class="dev-title">Проверка всех ссылок Catbox</div>
         <div class="dev-grid">
-          <button id="openGalleryFromDevBtn" class="dev-chip active" type="button">🔍 Проверить / перекачать спрайты (41)</button>
+          <button id="openGalleryFromDevBtn" class="dev-chip active" type="button">🔍 Проверить / перекачать спрайты (44)</button>
         </div>
       </div>
       <div>
@@ -873,19 +1043,16 @@
         </div>
       </div>
       <div>
-        <div class="dev-title">Моргание и авто-выравнивание</div>
+        <div class="dev-title">Моргание и мягкий звук</div>
         <div class="dev-grid">
           <button id="testBlinkLiyaBtn" class="dev-chip" type="button">😉 Моргнуть: Лия</button>
           <button id="testBlinkMashaBtn" class="dev-chip" type="button">😉 Моргнуть: Маша</button>
           <button id="toggleAutoBlinkBtn" class="dev-chip active" type="button">Авто-моргание: ВКЛ</button>
-          <span id="blinkAlignBadge" class="dev-chip" style="cursor:default;opacity:0.85;">Выравнивание: ⏳</span>
-        </div>
-      </div>
-      <div>
-        <div class="dev-title">Мягкий звук</div>
-        <div class="dev-grid">
           <button id="testWindBtn" class="dev-chip" type="button">🌬️ Ветер + Часы</button>
-          <button id="testLofiBtn" class="dev-chip" type="button">🎵 Lo-Fi</button>
+          <button id="testLofiBtn" class="dev-chip" type="button">🎵 Кухня</button>
+          <button id="testStreetMusicBtn" class="dev-chip" type="button">🎵 Улица 1</button>
+          <button id="testLiyaMusicBtn" class="dev-chip" type="button">🎵 Улица 2</button>
+          <div id="musicDebugStatus" style="width:100%;font-size:11px;color:#a7f3d0;margin-top:3px;">Музыка: не запущена</div>
           <button id="testMashaBeepBtn" class="dev-chip" type="button">🗣️ Бип Маши</button>
           <button id="testLiyaBeepBtn" class="dev-chip" type="button">🗣️ Бип Лии</button>
         </div>
@@ -897,13 +1064,13 @@
       <div id="slot-masha" class="char-slot pos-left" data-char="masha">
         <div class="sprite-stack">
           <img id="masha-blink" class="sprite-layer hidden-layer" alt="" />
-          <img id="masha-main"  class="sprite-layer hidden-layer" alt="" />
+          <img id="masha-main"  class="sprite-layer" alt="" />
         </div>
       </div>
       <div id="slot-liya" class="char-slot pos-right" data-char="liya">
         <div class="sprite-stack">
           <img id="liya-blink" class="sprite-layer hidden-layer" alt="" />
-          <img id="liya-main"  class="sprite-layer hidden-layer" alt="" />
+          <img id="liya-main"  class="sprite-layer" alt="" />
         </div>
       </div>
     </main>
@@ -920,22 +1087,24 @@
 
     <!-- ТИТУЛЬНЫЙ ЭКРАН -->
     <div id="titleScreen">
-      <div class="title-badge">Новогодняя мини-новелла • v10</div>
+      <div class="title-badge">Новогодняя мини-новелла • v18</div>
       <h1 class="title-main">Подъезд №31</h1>
       <p class="title-sub">Маленькая съёмная квартира, запах мандаринов, первый Новый год вместе — Лия и Маша.</p>
       <div class="title-preview">
         <div class="preview-char">
-          <img id="preview-masha" class="sprite-layer hidden-layer" alt="" />
+          <img id="preview-masha" class="sprite-layer" alt="" />
         </div>
         <div class="preview-char">
-          <img id="preview-liya" class="sprite-layer hidden-layer" alt="" />
+          <img id="preview-liya" class="sprite-layer" alt="" />
         </div>
       </div>
       <div id="preloadStatus">Подготовка спрайтов…</div>
       <button id="startGameBtn" class="btn-primary" type="button">Начать Сцену 1 ✨</button>
-      <button id="openGalleryBtn" class="btn-secondary" type="button">🔍 Проверить все 41 ссылку (Галерея)</button>
+      <button id="openGalleryBtn" class="btn-secondary" type="button">🔍 Проверить все 44 ссылки (Галерея)</button>
       <button id="openPreviewBtn" class="btn-secondary" type="button">🎭 Тест эмоций, фонов и звуков</button>
     </div>
+
+    <audio id="bgmPlayer" loop playsinline preload="none"></audio>
 
     <!-- ГАЛЕРЕЯ ПРОВЕРКИ С ПООЧЕРЁДНОЙ ЗАГРУЗКОЙ И КНОПКОЙ 🔄 НА КАЖДОЙ КАРТОЧКЕ -->
     <div id="galleryModal" aria-label="Проверка ссылок Catbox">
@@ -962,7 +1131,7 @@
          ========================================================================= */
       const ASSETS = {
         liya: {
-          neutral:       { label: '😐 Спокойная (глаза откр.)', url: 'https://files.catbox.moe/4ujoyp.png', group: 'blink' },
+          neutral:       { label: '😐 Спокойная (глаза откр.)', url: 'https://files.catbox.moe/beyqbk.png', group: 'blink' },
           blink:         { label: '😌 Спокойная (глаза закр.)', url: 'https://files.catbox.moe/zlcuxl.png', group: 'blink' },
           scared:        { label: '1. 😨 Испуг',                url: 'https://files.catbox.moe/6f6cmj.png', group: 'emo' },
           blush:         { label: '2. 😳 Стыд / смущение',      url: 'https://files.catbox.moe/va52mq.png', group: 'emo' },
@@ -974,12 +1143,13 @@
           thinking:      { label: '8. 🤔 Задумчивость',         url: 'https://files.catbox.moe/h332i3.png', group: 'emo' },
           panic:         { label: '9. 😱 Паника',               url: 'https://files.catbox.moe/0yt7bw.png', group: 'emo' },
           despair:       { label: '10. 😞 Отчаянье',            url: 'https://files.catbox.moe/necwc4.png', group: 'emo' },
-          laugh:         { label: '11. 😂 Смех',                url: 'https://files.catbox.moe/kpnw5d.png', group: 'emo' },
+          laugh:         { label: '11. 😂 Смех',                url: 'https://files.catbox.moe/jtc9r0.png', group: 'emo' },
           surprised:     { label: '12. 😮 Удивление',           url: 'https://files.catbox.moe/y5rb6s.png', group: 'emo' },
           suspicious:    { label: '13. 🤨 Хмурится / подозр.',  url: 'https://files.catbox.moe/8z34ua.png', group: 'emo' },
           awkward_smile: { label: '14. 😅 Натянутая улыбка',    url: 'https://files.catbox.moe/m9l04z.png', group: 'emo' },
-          sad:           { label: '15. 😢 Грусть',              url: 'https://files.catbox.moe/8pkvwm.png', group: 'emo' },
+          sad:           { label: '15. 😢 Грусть',              url: 'https://files.catbox.moe/ndxwq6.png', group: 'emo' },
           nervous:       { label: '16. 😰 Нервозность',         url: 'https://files.catbox.moe/q1lx4i.png', group: 'emo' },
+          angry:         { label: '17. 😠 Злится',              url: 'https://files.catbox.moe/jb4m7l.png', group: 'emo' },
           hat_cool:      { label: '😎 В шапке Маши (крутая)',   url: 'https://files.catbox.moe/4knrga.png', group: 'hat' },
           hat_eyeroll:   { label: '🙄 В шапке Маши (глаза)',    url: 'https://files.catbox.moe/nj5fsp.png', group: 'hat' }
         },
@@ -990,8 +1160,8 @@
           sad:           { label: '2. 😢 Грусть',               url: 'https://files.catbox.moe/q708fl.png', group: 'emo' },
           smile:         { label: '3. 🙂 Улыбка',               url: 'https://files.catbox.moe/2rp8q9.png', group: 'emo' },
           big_smile:     { label: '4. 😄 Широкая улыбка',       url: 'https://files.catbox.moe/z67gn5.png', group: 'emo' },
-          laugh:         { label: '4б. 😂 Смех',                url: 'https://files.catbox.moe/9p0dz1.png', group: 'emo' },
-          panic:         { label: '5. 😱 Паника',               url: 'https://files.catbox.moe/lhivud.png', group: 'emo' },
+          laugh:         { label: '4б. 😂 Смех',                url: 'https://files.catbox.moe/tr2fry.png', group: 'emo' },
+          panic:         { label: '5. 😱 Паника',               url: 'https://files.catbox.moe/79xk4q.png', group: 'emo' },
           despair:       { label: '6. 😞 Отчаянье',             url: 'https://files.catbox.moe/l0gfx8.png', group: 'emo' },
           devil:         { label: '7. 😈 Дьявольская улыбка',   url: 'https://files.catbox.moe/yv8tdq.png', group: 'emo' },
           thinking:      { label: '8. 🤔 Задумчивость',         url: 'https://files.catbox.moe/vhuvr4.png', group: 'emo' },
@@ -1001,7 +1171,7 @@
           blush:         { label: '12. 😳 Стыд / смущение',     url: 'https://files.catbox.moe/h796ql.png', group: 'emo' },
           annoyed:       { label: '13. 😒 Лёгкое недовольство', url: 'https://files.catbox.moe/wgiolq.png', group: 'emo' },
           angry:         { label: '14. 😠 Гнев',                url: 'https://files.catbox.moe/p6q25k.png', group: 'emo' },
-          awkward_smile: { label: '15. 😅 Натянутая улыбка',    url: 'https://files.catbox.moe/4fh71r.png', group: 'emo' },
+          awkward_smile: { label: '15. 😅 Натянутая улыбка',    url: 'https://files.catbox.moe/z2i273.png', group: 'emo' },
           surprised:     { label: '16. 😮 Удивление',           url: 'https://files.catbox.moe/93o9t9.png', group: 'emo' }
         },
         backgrounds: {
@@ -1017,9 +1187,26 @@
             url: 'https://files.catbox.moe/fwuykx.mp4',
             zones: ['Левый край улицы', 'Фонарный столб', 'Подъезд и дома']
           },
+          entrance_video: {
+            type: 'video',
+            label: '🚪 Подъезд №31 (1 этаж)',
+            url: 'https://files.catbox.moe/uuvlml.mp4',
+            zones: ['Дверь и щиток', 'Подъезд №31', 'Батарея и лестница']
+          },
+          landing_video: {
+            type: 'video',
+            label: '🏠 Лестничная площадка',
+            url: 'https://files.catbox.moe/0hbqdd.mp4',
+            zones: ['Входная дверь', 'Щиток и пролёт', 'Окно и ночной город']
+          },
           kitchen_dark:  { type: 'svg', label: '🕯️ Тёмная кухня (запасн.)' },
           hallway_door:  { type: 'svg', label: '🚪 Прихожая (запасн.)' },
           staircase_31:  { type: 'svg', label: '🩸 Подъезд 31 (запасн.)' }
+        },
+        music: {
+          kitchen:      { label: '🎵 Кухня (фон)',          url: 'https://files.catbox.moe/38d1qc.mp3', vol: 0.26 },
+          street_alone: { label: '🎵 Улица (Маша одна)',    url: 'https://files.catbox.moe/9r6477.mp3', vol: 0.26 },
+          street_liya:  { label: '🎵 Улица (пришла Лия)',   url: 'https://files.catbox.moe/tfkgvc.mp3', vol: 0.24 }
         }
       };
 
@@ -1120,206 +1307,24 @@
               ? `Загрузка спрайтов Сцены 1: ${done}/${total}…`
               : `✅ Спрайты Сцены 1 готовы`;
             if (res.ok) {
-              if (cId === 'masha' && emo === 'smile') {
-                const pm = document.getElementById('preview-masha');
-                pm.src = res.url;
-                pm.classList.remove('hidden-layer');
-              }
-              if (cId === 'liya'  && emo === 'smile') {
-                const pl = document.getElementById('preview-liya');
-                pl.src = res.url;
-                pl.classList.remove('hidden-layer');
-              }
+              if (cId === 'masha' && emo === 'smile') document.getElementById('preview-masha').src = res.url;
+              if (cId === 'liya'  && emo === 'smile') document.getElementById('preview-liya').src  = res.url;
               if (charState[cId].show && charState[cId].emo === emo) applySpriteVisibility();
               if (emo === 'blink') {
-                applySpriteVisibility();
+                document.getElementById(`${cId}-blink`).src = res.url;
               }
             }
           }
         }
 
         await Promise.all([worker(), worker()]);
-        // После загрузки спокойных и моргающих кадров — автоматически выравниваем их 1-в-1!
-        autoAlignBlinkPair('liya');
-        autoAlignBlinkPair('masha');
-      }
-
-      /* =========================================================================
-         2.5. АВТО-ВЫРАВНИВАНИЕ МОРГАНИЯ 1-В-1 + ДЕТЕКТОР ОБРЕЗАННЫХ PNG
-              Находит точные границы персонажа на скрытом canvas и подгоняет кадр
-              моргания точно под размер и позицию спокойного спрайта (0 прыжков!).
-         ========================================================================= */
-      const alignedBlinkUrls = {}; // { liya: 'blob:...', masha: 'blob:...' }
-      const blinkAlignStatus = { liya: 'pending', masha: 'pending' };
-
-      function loadCorsImage(url) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.decoding = 'async';
-          const sep = url.includes('?') ? '&' : '?';
-          img.onload = () => {
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
-            else resolve(null);
-          };
-          img.onerror = () => resolve(null);
-          img.src = url + sep + 'cors=1';
-        });
-      }
-
-      function measureNormalizedBounds(img) {
-        try {
-          const maxProbe = 360;
-          const scale = Math.min(1, maxProbe / Math.max(img.naturalWidth, img.naturalHeight));
-          const pw = Math.max(1, Math.round(img.naturalWidth * scale));
-          const ph = Math.max(1, Math.round(img.naturalHeight * scale));
-          const cv = document.createElement('canvas');
-          cv.width = pw;
-          cv.height = ph;
-          const cx = cv.getContext('2d', { willReadFrequently: true });
-          cx.drawImage(img, 0, 0, pw, ph);
-          const data = cx.getImageData(0, 0, pw, ph).data;
-
-          let minX = pw, minY = ph, maxX = -1, maxY = -1;
-          let bottomOpaque = 0;
-          const bottomRow = Math.floor(ph * 0.56);
-
-          for (let y = 0; y < ph; y++) {
-            const off = y * pw * 4;
-            for (let x = 0; x < pw; x++) {
-              if (data[off + x * 4 + 3] > 24) {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-                if (y >= bottomRow) bottomOpaque++;
-              }
-            }
-          }
-          if (maxX < minX || maxY < minY) return { empty: true, truncated: true };
-          const maxYRatio = (maxY + 1) / ph;
-          const truncated = (maxYRatio < 0.58 || bottomOpaque < 25);
-          return {
-            empty: false,
-            truncated,
-            maxYRatio,
-            minX: minX / pw,
-            minY: minY / ph,
-            bw: (maxX - minX + 1) / pw,
-            bh: (maxY - minY + 1) / ph,
-            cx: ((minX + maxX) / 2) / pw
-          };
-        } catch (e) {
-          return null; // CORS blocked
-        }
-      }
-
-      function updateAlignBadge() {
-        const badge = document.getElementById('blinkAlignBadge');
-        if (!badge) return;
-        if (blinkAlignStatus.liya === 'ok' && blinkAlignStatus.masha === 'ok') {
-          badge.textContent = 'Выравнивание: ✅ 1-в-1';
-        } else if (blinkAlignStatus.liya === 'fallback' || blinkAlignStatus.masha === 'fallback') {
-          badge.textContent = 'Выравнивание: CSS-режим';
-        } else {
-          badge.textContent = 'Выравнивание: ⏳…';
-        }
-      }
-
-      async function autoAlignBlinkPair(charId) {
-        const openUrl  = ASSETS[charId].neutral.url;
-        const blinkUrl = ASSETS[charId].blink.url;
-        const [imgOpen, imgBlink] = await Promise.all([loadCorsImage(openUrl), loadCorsImage(blinkUrl)]);
-
-        if (!imgOpen || !imgBlink) {
-          blinkAlignStatus[charId] = 'fallback';
-          // Страховочная подстройка масштаба для Лии, если браузер заблокировал CORS canvas
-          if (charId === 'liya') {
-            charImgs.liya.blink.style.transform = 'translateY(-1.8%) scale(1.135)';
-          }
-          updateAlignBadge();
-          return;
-        }
-
-        const bOpen  = measureNormalizedBounds(imgOpen);
-        const bBlink = measureNormalizedBounds(imgBlink);
-        if (!bOpen || !bBlink || bOpen.empty || bBlink.empty || bOpen.truncated || bBlink.truncated) {
-          blinkAlignStatus[charId] = 'fallback';
-          if (charId === 'liya') {
-            charImgs.liya.blink.style.transform = 'translateY(-1.8%) scale(1.135)';
-          }
-          updateAlignBadge();
-          return;
-        }
-
-        // Создаём чистый выровненный кадр моргания в ТОЧНЫХ пропорциях и рамках спокойного спрайта
-        const maxOut = 1024;
-        const ratio = Math.min(1, maxOut / Math.max(imgOpen.naturalWidth, imgOpen.naturalHeight));
-        const outW = Math.max(1, Math.round(imgOpen.naturalWidth * ratio));
-        const outH = Math.max(1, Math.round(imgOpen.naturalHeight * ratio));
-
-        const nBoxW   = bOpen.bw * outW;
-        const nBoxH   = bOpen.bh * outH;
-        const nBoxCx  = bOpen.cx * outW;
-        const nBoxTop = bOpen.minY * outH;
-
-        const bW2     = imgBlink.naturalWidth;
-        const bH2     = imgBlink.naturalHeight;
-        const bBoxW   = bBlink.bw * bW2;
-        const bBoxH   = bBlink.bh * bH2;
-        const bBoxCx  = bBlink.cx * bW2;
-        const bBoxTop = bBlink.minY * bH2;
-
-        const scaleX = nBoxW / bBoxW;
-        const scaleY = nBoxH / bBoxH;
-        const diffRatio = Math.abs(scaleX - scaleY) / Math.max(scaleX, scaleY);
-        const s = diffRatio < 0.045 ? (scaleX + scaleY) * 0.5 : scaleX;
-
-        const drawW = bW2 * s;
-        const drawH = bH2 * s;
-        const drawX = nBoxCx - bBoxCx * s;
-        const drawY = nBoxTop - bBoxTop * s;
-
-        const outCv = document.createElement('canvas');
-        outCv.width = outW;
-        outCv.height = outH;
-        const outCtx = outCv.getContext('2d');
-        outCtx.imageSmoothingEnabled = true;
-        outCtx.imageSmoothingQuality = 'high';
-        outCtx.drawImage(imgBlink, drawX, drawY, drawW, drawH);
-
-        outCv.toBlob((blob) => {
-          if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          alignedBlinkUrls[charId] = url;
-          resolvedUrls[getAssetKey(charId, 'blink')] = url;
-          const pre = new Image();
-          pre.onload = () => {
-            preloadedImages[getAssetKey(charId, 'blink')] = pre;
-            charImgs[charId].blink.style.transform = '';
-            charImgs[charId].blink.dataset.loadedSrc = url;
-            charImgs[charId].blink.src = url;
-            charImgs[charId].blink.dataset.ready = '1';
-            blinkAlignStatus[charId] = 'ok';
-            updateAlignBadge();
-            applySpriteVisibility();
-          };
-          pre.src = url;
-        }, 'image/png');
-      }
-
-      async function checkImageTruncated(url) {
-        const img = await loadCorsImage(url);
-        if (!img) return null; // неизвестно (нет CORS)
-        const b = measureNormalizedBounds(img);
-        if (!b) return null;
-        return Boolean(b.truncated);
       }
 
       /* =========================================================================
          3. СЦЕНАРИЙ — СЦЕНА 1
          ========================================================================= */
       const STORY = [
+        /* ==================== ЧАСТЬ 1: КУХНЯ (ЛИЯ) ==================== */
         {
           id: 'start',
           bg: 'kitchen_video',
@@ -1330,148 +1335,1535 @@
           autoPan: true,
           chars: {
             masha: { show: false, pos: 'left', emo: 'neutral' },
-            liya:  { show: false, pos: 'left', emo: 'neutral' }
+            liya:  { show: false, pos: 'right', emo: 'neutral' }
           },
-          speaker: 'narrator',
+          speaker: 'thought_silent',
           voiceStyle: 'silent',
-          text: 'Окно небольшой съёмной квартиры. За стеклом синие зимние сумерки, неспешно падает снег, светятся жёлтые фонари и чужие гирлянды в доме напротив.'
+          text: '...Странно до сих пор ловить себя на том, что за окном теперь многоэтажки, а не привычные дома соседей.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • Кухня',
-          panTarget: 0.80,
-          chars: {
-            masha: { show: false },
-            liya:  { show: false }
-          },
-          speaker: 'narrator',
+          panTarget: 0.84,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
           voiceStyle: 'silent',
-          text: 'Внутри комнаты тепло и полутемно — горит только тёплая гирлянда на карнизе.'
+          typeSpeedMs: 90,
+          text: '...'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • Кухня',
-          panTarget: 0.72,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'neutral' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«До сих пор немного не верится, что эта квартира — реально наша. Пусть маленькая, пусть съёмная, пусть пол в коридоре скрипит в одном и том же месте.»'
+          panTarget: 0.76,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Мне до конца не верится, что эта квартира — наша. Пусть маленькая, съёмная, и пол в коридоре вечно скрипит в одном и том же месте.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • Кухня',
-          panTarget: 0.64,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'thinking' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«Когда-то, ещё в школе, мы говорили об этом как о чём-то далёком и почти несбыточном: вот вырастем, съедемся и будем просто спокойно жить, без лишнего шума…»'
+          panTarget: 0.68,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Когда-то, ещё в школе, мы говорили об этом как о чём-то далёком и почти несбыточном: вот вырастем, съедемся и будем просто спокойно жить, смотреть любимые сериалы и встречать праздники так, как хочется нам.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.62,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Боялись, что взрослая жизнь окажется куда тяжелее.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • Кухня',
           panTarget: 0.56,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'smile' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«…смотреть любимые сериалы и встречать праздники так, как хочется нам. И вот — наш первый Новый год вместе.»'
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'И вот — наш первый Новый год вместе.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          pauseBeforeMs: 750,
+          panTarget: 0.64,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Жить отдельно от родителей действительно оказалось непросто. Первое время было нелегко, и у нас часто случались недопонимания из-за всяких мелочей.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.68,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Но это нормально.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Кухня',
+          panTarget: 0.72,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Как ни крути, дружить и жить вместе — разные вещи. Понадобилось время, чтобы привыкнуть друг к другу в новой обстановке, но мы справились.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • У окна',
-          panTarget: 0.78,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'neutral' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«Самое непривычное в этом всём — тишина. Не та тяжёлая, перед очередным скандалом, а нормальная, живая.»'
+          pauseBeforeMs: 750,
+          panTarget: 0.80,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Даже как-то непривычно.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • У окна',
           panTarget: 0.84,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'smile' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«Никто не орёт из соседней комнаты, не надо прислушиваться к шагам и пытаться угадать чужое настроение. Просто пахнет мандаринами, за окном зима, и можно выдохнуть.»'
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Словно я по-прежнему жду какого-то подвоха или того, что происходящее окажется просто сном.'
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • У окна',
-          panTarget: 0.92,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'thinking' }
-          },
-          speaker: 'thought',
-          speakerName: 'Лия • мысли',
-          voiceStyle: 'thought',
-          text: '«Я снова смотрю вниз, на заснеженный двор. Маши всё нет. Ушла минут сорок назад — «щя быстренько сбегаю в магаз одна, бро»…»'
+          panTarget: 0.86,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Глупо, правда?'
         },
         {
           bg: 'kitchen_video',
-          meta: '31 декабря • Из прихожей',
-          panTarget: 0.34,
-          sfx: 'hallway_thump',
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'left', emo: 'surprised' }
-          },
-          speaker: 'masha',
-          speakerName: 'Маша (из прихожей)',
-          voiceStyle: 'masha_muffled',
-          typeSpeedMs: 32,
-          text: 'Брооо! Ты там живая? У меня сейчас руки отвалятся! Я тут вообще застряла!'
+          meta: '31 декабря • У окна',
+          panTarget: 0.88,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Возможно, дело в том, что я пока чувствую себя... не знаю, как объяснить.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.82,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Просто это как-то странно. Как будто я не на своём месте — но в то же время это единственное место, где мне спокойно наедине с собой.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.78,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'И, наверное, самое странное — это тишина. Больше нет того тяжёлого напряжения, как перед очередным скандалом или криком.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.84,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Кажется, я никогда не думала, что тишина может быть такой — спокойной и уютной.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          panTarget: 0.88,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Никто не орёт из соседней комнаты, не надо прислушиваться к шагам и пытаться угадать чужое настроение, чтобы не спровоцировать ссору.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • У окна',
+          pauseBeforeMs: 750,
+          panTarget: 0.92,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'За окном не утихает метель, а Маша до сих пор не вернулась. Ушла минут сорок назад в магазин — обещала быстро, но получилось как обычно.'
+        },
+        {
+          bg: 'kitchen_video',
+          meta: '31 декабря • Входящий звонок',
+          phoneCallSequence: true,
+          panTarget: 0.50,
+          chars: { masha: { show: false }, liya: { show: false } }
         },
         {
           bg: 'kitchen_video',
           meta: '31 декабря • Кухня',
-          pauseBeforeMs: 500,
-          silenceForPause: true,
-          chars: {
-            masha: { show: false },
-            liya:  { show: true, pos: 'center', emo: 'smile' }
-          },
+          panTarget: 0.48,
+          chars: { masha: { show: false }, liya: { show: false } },
           speaker: 'liya',
           speakerName: 'Лия',
           voiceStyle: 'liya',
           voiceClip: 'liya_scene1_reply',
           typeSpeedMs: 30,
-          text: 'Да, иду я, иду! Ты чего там набрала на Новый год? Не помри у порога, сейчас помогу!'
+          text: 'Блин, у тебя пакет порвался?'
         },
         {
           bg: 'kitchen_video',
-          meta: 'Конец Сцены 1 • v10',
-          ambience: { wind: true, clock: true, lofi: true, lofiDelayMs: 300 },
+          meta: '31 декабря • Кухня',
+          panTarget: 0.44,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 30,
+          musicFadeTo: 0.08,
+          musicFadeMs: 2600,
+          text: 'Ты там кирпичей на Новый год набрала что ли? Сейчас выключу чайник и приду. Не помри там без меня!'
+        },
+
+        /* ==================== ЧАСТЬ 2: УЛИЦА У ПОДЪЕЗДА (МАША) ==================== */
+        {
+          id: 'street_start',
+          bg: 'street_video',
+          fadeToBlackTransition: true,
+          ambienceProfile: 'street',
+          music: 'street_alone',
+          meta: '31 декабря • У подъезда',
+          horror: false,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Ну и хуйня собачка.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Это чистый закон подлости, клянусь.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'thought_silent',
+          voiceStyle: 'silent',
+          text: 'Дойти почти до самого дома, протащить пакеты через весь район — и чтобы ручка оторвалась буквально в десятке метров от подъезда.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'annoyed' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Девушка стоит прямо под жёлтым кругом фонаря, неуклюже прижимая к себе злополучный пакет.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'annoyed' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Пластик не выдержал веса и разошёлся по шву: из дыры предательски торчит угол коробки с молоком, а порванная сетка с мандаринами уже успела рассыпаться по утоптанному снегу.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'sad' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Второй пакет пока ещё держится, больно врезаясь ручками в озябшие пальцы, но доверия ему уже ноль.'
+        },
+        {
+          bg: 'street_video',
+          lampFlicker: true,
+          sfx: 'lamp_buzz',
+          chars: { masha: { show: true, pos: 'center', emo: 'surprised' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Фонарь прямо над её головой неприятно вздрагивает — свет на секунду гаснет, затем снова вспыхивает с тихим, нервным гудением.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'nervous' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша оглядывается по сторонам: все остальные фонари вдоль двора горят ровно и спокойно, и только этот, прямо над ней, продолжает едва заметно мигать.'
+        },
+        {
+          bg: 'street_video',
+          horror: true,
+          chars: { masha: { show: true, pos: 'center', emo: 'nervous' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'По спине пробегает странный, липкий холодок.'
+        },
+        {
+          bg: 'street_video',
+          horror: true,
+          chars: { masha: { show: true, pos: 'center', emo: 'suspicious' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Внезапно накатывает отчётливое ощущение, что за ней кто-то наблюдает из темноты — пристально, не отводя взгляда.'
+        },
+        {
+          bg: 'street_video',
+          horror: false,
+          chars: { masha: { show: true, pos: 'center', emo: 'thinking' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Она быстро обводит глазами пустой двор, тёмные кусты и чёрные окна наверху, но вокруг никого нет. Только снег и тишина.'
+        },
+        {
+          bg: 'street_video',
+          sfx: 'wind_gust',
+          chars: { masha: { show: true, pos: 'center', emo: 'annoyed' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Холодно, капец.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'neutral' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Руки уже дубеют, ветер в лицо, ещё и снег прямо в глаза летит. Хорошо хоть Лия трубку сразу взяла — обычно до неё не допишешься.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'sad' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Ну и дубак. Пока она там обувается, я тут реально в сосульку превращусь.',
+          choices: [
+            { text: '«Погоди... а я телефон куда засунула?»', next: 'c1_a' },
+            { text: 'Посмотреть на окна нашей квартиры наверху', next: 'c1_b' },
+            { text: 'Попытаться спасти беглые мандарины', next: 'c1_c' }
+          ]
+        },
+
+        /* --- Ветка 1А: Поиски телефона --- */
+        {
+          id: 'c1_a',
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'surprised' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша на секунду замирает, после чего начинает лихорадочно хлопать свободной рукой по карману куртки.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'panic' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Пусто.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'nervous' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Перехватывает пакет поудобнее и проверяет второй карман — тоже ничего, только смятый чек из магазина.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'suspicious' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Она хмурится, опускает взгляд вниз и тут же замирает.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'awkward_smile' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: '...А, ну да, блять. Он же у меня в руке, вместе с ручкой от пакета. Мозг, спасибо, что работаешь.',
+          next: 'liya_arrives'
+        },
+
+        /* --- Ветка 1Б: Окна наверху --- */
+        {
+          id: 'c1_b',
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'neutral' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Она задирает голову, щурясь от летящих в лицо снежинок.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'smile' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Их окно на высоком этаже светится мягким, тёплым светом — уютным пятном на тёмной стене многоэтажки.'
+        },
+        {
+          bg: 'street_video',
+          horror: true,
+          chars: { masha: { show: true, pos: 'center', emo: 'surprised' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Но взгляд невольно цепляется за окна этажом выше: там царит глухая, непроглядная чернота. И на долю секунды Маше кажется, что в этой темноте кто-то слишком резко дёрнул занавеску.'
+        },
+        {
+          bg: 'street_video',
+          horror: false,
+          chars: { masha: { show: true, pos: 'center', emo: 'nervous' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Наверное, просто снег в глаза попал.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'thinking' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Этажом выше окна почему-то совсем чёрные. Будто там вообще никто не живёт. Ну и ладно, может, уехали куда-то на праздники.',
+          next: 'liya_arrives'
+        },
+
+        /* --- Ветка 1В: Беглые мандарины --- */
+        {
+          id: 'c1_c',
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'annoyed' }, liya: { show: false } },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Нет уж, я за них деньги платила. За что уплочено, то проглочено.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'neutral' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Не желая оставлять продукты на произвол судьбы, она осторожно приседает на корточки прямо в снег и начинает собирать яркие оранжевые шарики в уцелевший пакет, отряхивая их озябшими пальцами.'
+        },
+        {
+          bg: 'street_video',
+          chars: { masha: { show: true, pos: 'center', emo: 'awkward_smile' }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Один особенно шустрый мандарин успел укатиться почти под самую лавку — пришлось потянуться и как следует постараться, чтобы выудить его из сугроба.',
+          next: 'liya_arrives'
+        },
+
+        /* ==================== ПОЯВЛЕНИЕ ЛИИ ==================== */
+        {
+          id: 'liya_arrives',
+          bg: 'street_video',
+          ambienceProfile: 'street_liya',
+          music: 'street_liya',
+          sfx: 'intercom_steps',
+          horror: false,
           chars: {
-            masha: { show: true, pos: 'left', emo: 'big_smile' },
-            liya:  { show: true, pos: 'right', emo: 'big_smile' }
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
           },
           speaker: 'narrator',
           voiceStyle: 'silent',
-          text: 'Конец Сцены 1 ✨ Проверь звук в наушниках и открой Галерею — теперь картинки грузятся бережно по 2 штуки, и любую можно перекачать кнопкой 🔄.',
+          text: 'Из подъезда выбегает Лия — в накинутой наспех куртке и с новым пакетом в руках.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'awkward_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Скрипя снегом, девушка быстро подходит к фонарю и с ироничной улыбкой окидывает взглядом масштаб катастрофы.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'awkward_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Похоже, пакет не выдержал суровой реальности. Ты серьёзно пыталась унести это за один раз?'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'annoyed' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Очень смешно. Он просто взял и лопнул, я его даже не трясла.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия усмехается, подходит ближе и присаживается рядом на корточки.'
+        },
+        {
+          bg: 'street_video',
+          sfx: 'bag_rustle',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Без лишних слов она раскрывает принесённый пакет и начинает быстро, ловко перекладывать туда продукты, попутно стряхивая снег с коробки молока и мандаринов.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'awkward_smile' },
+            liya:  { show: true, pos: 'right', emo: 'surprised' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ага, конечно. Тут одного сока литра три, молоко, мандарины, банка горошка... Ты реально столько одна тащила?',
           choices: [
-            { text: '🔍 Проверить все 41 ссылку (Галерея)', action: 'open_gallery' },
-            { text: '🌙 Посмотреть новый фон: Улица у подъезда', action: 'preview_street' },
-            { text: '↺ Пересмотреть Сцену 1 с начала', next: 'start' }
+            { text: '«Между прочим, я тебе твой любимый чай взяла.»', next: 'c2_a', statEffect: { cozy: 1 } },
+            { text: '«Могла бы и посочувствовать, я тут чуть не откинулась, пока тебя ждала.»', next: 'c2_b', statEffect: { cozy: 1 } },
+            { text: '«Да забей, это был план маньяка — выманить тебя наконец-то на свежий воздух.»', next: 'c2_c', statEffect: { horror: 1 } }
+          ]
+        },
+
+        /* --- Ветка 2А (+1 к уюту, скрыто) --- */
+        {
+          id: 'c2_a',
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия на секунду замирает с пачкой чая в руках, её взгляд заметно смягчается, а на губах появляется лёгкая усмешка.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ладно, ладно... За чай прощаю. Даже не буду ворчать, что ты меня на мороз вытащила.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'big_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Вот! Цени мою доброту, пока я жива.',
+          next: 'after_c2'
+        },
+
+        /* --- Ветка 2Б (+1 к уюту, скрыто) --- */
+        {
+          id: 'c2_b',
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'annoyed' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ой, не драматизируй, я спустилась за две минуты. (кивает на свою распахнутую куртку) Даже куртку нормально не застегнула ради тебя, между прочим.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Ладно, ценю. Ты лучший бро.',
+          next: 'after_c2'
+        },
+
+        /* --- Ветка 2В (+1 к хоррору, скрыто) --- */
+        {
+          id: 'c2_c',
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'devil' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия фыркает и с нарочитым укором перекладывает в новый пакет банку горошка.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'devil' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Хитрый ход. Только если я сейчас отморожу себе пальцы, нарезать салаты будешь сама.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Давай сюда пакет, не бурчи.',
+          next: 'after_c2'
+        },
+
+        /* ==================== ФИНАЛ СЦЕНЫ 1: ВХОД В ПОДЪЕЗД ==================== */
+        {
+          id: 'after_c2',
+          bg: 'street_video',
+          sfx: 'bag_rustle',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Спустя минуту все покупки наконец перекочёвывают в целый пакет.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Девушки поднимаются, отряхивают снег с коленей и делят ношу пополам, чтобы быстрее добраться до тепла.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Готово, вроде распихали. Погнали внутрь, а то я реально сейчас околею.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Согл. Тем более у нас там ещё конь не валялся с готовкой.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Она уже тянется к ручке подъездной двери, но вдруг останавливается на полушаге.'
+        },
+        {
+          bg: 'street_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 30,
+          text: '...Слушай. А у нас в подъезде на первом этаже лампочка перегорела, что ли? Я когда спускалась, она так стрёмно мигала.'
+        },
+        {
+          bg: 'street_video',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Хз, я не обратила внимания, пока на улице торчала. Наверное, опять проводка чудит.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия на секунду задерживает взгляд на тёмном проёме, а затем коротко пожимает плечами.'
+        },
+        {
+          bg: 'street_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Походу. Ладно, пошли, пока не стемнело ещё сильнее.'
+        },
+        {
+          bg: 'street_video',
+          sfx: 'heavy_door',
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Тяжёлая дверь подъезда с металлическим скрипом открывается, впуская их внутрь, и со стуком закрывается за спиной.'
+        },
+
+        /* ==================== СЦЕНА 2: ПОДЪЕЗД № 31 ==================== */
+        {
+          id: 'scene2_start',
+          bg: 'entrance_video',
+          fadeToBlackTransition: true,
+          keepMusic: true,
+          music: 'street_liya',
+          ambienceProfile: 'stairwell',
+          sfx: 'stairwell_buzz',
+          lampFlicker: true,
+          meta: 'Сцена 2 • Подъезд №31',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Дверь за их спинами захлопывается с тяжёлым металлическим стуком, отрезая шум метели.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'В подъезде после улицы кажется почти тепло, хотя воздух здесь сырой, тяжёлый и пахнет так, как пахнут все старые многоэтажки мира: мокрым бетоном, ржавым железом, чужим супом и дешёвым табаком.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша с облегчением выдыхает, стряхивая с ресниц тающие снежинки, и перехватывает пакет поудобнее.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия уже делает пару шагов к лестнице, но вдруг притормаживает и чуть прищуривается, глядя вниз, к старой чугунной батарее у стены.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Фу, ну и вонь. Кто-то опять прямо на площадке курил.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша переводит взгляд туда же.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Возле самой батареи, прямо на потёртом бетонном полу, стоит обычная стеклянная банка, доверху набитая бычками.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Ничего необычного для старой многоэтажки — если бы не одна мелочь.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'surprised' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Из банки всё ещё тянется тонкая, ленивая струйка серого дыма. Окурок сверху не успел даже как следует истлеть.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Странно... Когда мы заходили, дверь была закрыта, и навстречу никто не выходил. Да и шагов сверху не слышно.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'suspicious' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Неужели кто-то только что шмыгнул в квартиру на первом?'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Только проветришь коридор — и снова здрасьте.'
+        },
+        {
+          bg: 'entrance_video',
+          lampFlicker: true,
+          sfx: 'stairwell_buzz',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Тусклая лампочка тихо потрескивает, на долю секунды пригасает и снова загорается болезненно-жёлтым светом, отбрасывая длинные, неровные тени от железных перил на заснеженные ступеньки.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'annoyed' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ага. Вот об этом я и говорила. Вся эта проводка тут на честном слове и молитвах держится. Ещё не хватало, чтобы перед самым Новым годом свет вырубило.',
+          choices: [
+            { text: '«Не каркай, бро. Если свет вырубит, будем резать оливье при свете моего телефона.»', next: 's2_c1_a', statEffect: { cozy: 1 } },
+            { text: 'Осмотреться повнимательнее', next: 's2_c1_b', statEffect: { horror: 1 } }
+          ]
+        },
+
+        /* --- Сцена 2, Выбор 1А (+1 к уюту, скрыто) --- */
+        {
+          id: 's2_c1_a',
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Учитывая, что ты вечно забываешь его заряжать, оливье мы будем есть сырым и в полной темноте.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'awkward_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Да ладно, это всего один раз было. Ну два.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ага, конечно. Ладно, пошли, а то молоко прокиснет раньше, чем мы дойдём.',
+          next: 's2_climb'
+        },
+
+        /* --- Сцена 2, Выбор 1Б (+1 к хоррору, скрыто) --- */
+        {
+          id: 's2_c1_b',
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша переводит взгляд на серый металлический щиток рядом с дверью.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'surprised' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Дверь слева наглухо закрыта, на ней старый глазок — и Маше на секунду кажется, что тёмное стёклышко глазка чуть-чуть темнеет, словно кто-то с той стороны только что прильнул к нему.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Брр. Капец, у меня уже паранойя от этой лампочки.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ты чего зависла? Там же ничего интересного, кроме древнего щитка и чужой двери. Погнали наверх, у меня уже ноги в этих ботинках коченеют.',
+          next: 's2_climb'
+        },
+
+        /* ==================== ПОДЪЁМ ПО ЛЕСТНИЦЕ ==================== */
+        {
+          id: 's2_climb',
+          bg: 'entrance_video',
+          sfx: 'stair_steps',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Они начинают подниматься.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Ступеньки усыпаны комками подтаявшего снега, который кто-то недавно натащил с улицы на подошвах. Чем выше они идут, тем тише становится шум города за обледенелыми окнами.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'В обычные дни подъезд в это время гудел бы: где-то за стенами гремела бы музыка, звенела посуда, кто-то перекрикивался бы в коридоре.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Но сегодня вокруг подозрительно тихо. Ни одного телевизора, ни одного голоса.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Серьёзно? Похоже все уехали отмечать к родственникам. Ну и ладно, зато ночью никто орать под дверью не будет.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Слушай, Лий, а мы вообще успеем всё нарезать до двенадцати? Я пока шла, подумала, что мы ж ещё даже картошку не ставили...'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Успеем. Если ты не залипнешь на полчаса в телефон или не начнёшь рассказывать очередную смешную историю.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'annoyed' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Эй, я вообще-то ответственная. Когда надо, я собираюсь за пять минут. И ты говорила, что тебе они нравятся.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'annoyed' },
+            liya:  { show: true, pos: 'right', emo: 'big_smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ага, именно поэтому ты в магазин за молоком на сорок минут ушла.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Да я и не говорила, что не нравятся.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'awkward_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Там очередь была! И вообще, я пока на кассе стояла, засмотрелась на какие-то новогодние кружки, а потом...'
+        },
+
+        /* --- ТРИ РЕЗКИХ УДАРА СВЕРХУ В МЁРТВОЙ ТИШИНЕ --- */
+        {
+          bg: 'entrance_video',
+          sfx: 'three_knocks',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'surprised' },
+            liya:  { show: true, pos: 'right', emo: 'surprised' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша на полуслове запинается.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Обе девушки инстинктивно останавливаются посреди пролёта. Звук был негромкий, но прозвучал так чётко, будто кто-то постучал прямо над их головами.'
+        },
+        {
+          bg: 'entrance_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'suspicious' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 32,
+          text: '...Слышала?'
+        },
+        {
+          bg: 'entrance_video',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'suspicious' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Угу. Может, кто-то к соседям сверху в гости пришёл?'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Брюнетка прислушивается секунду, но сверху не доносится ни шагов, ни скрипа открывающейся двери, ни голосов.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Странно. Никто не открыл.'
+        },
+        {
+          bg: 'entrance_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Они переглядываются, затем Маша коротко качает головой и они продолжают подъём.'
+        },
+
+        /* ==================== ЛЕСТНИЧНАЯ ПЛОЩАДКА (ФОН 2) ==================== */
+        {
+          id: 'landing_start',
+          bg: 'landing_video',
+          fadeToBlackTransition: true,
+          keepMusic: true,
+          music: 'street_liya',
+          ambienceProfile: 'stairwell',
+          meta: 'Сцена 2 • Лестничная площадка',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Наконец они добираются до своего этажа.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Родная коричневая дверь, обитая старым дерматином с пуговицами, выглядит сейчас как самое желанное место во всём мире. Над ней в железной решётке спокойно светит жёлтый плафон, а за большим окном в пролёте мягко падает снег, подсвеченный огнями соседних высоток.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'thought',
+          speakerName: 'Маша думает...',
+          voiceStyle: 'silent',
+          text: 'Ну наконец-то. Дом, милый дом.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша ставит свой пакет на потёртый коврик у порога и начинает шарить по карманам куртки в поисках ключей.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия стоит рядом, привалившись плечом к стене с облупившейся краской, и задумчиво смотрит на тёмный пролёт лестницы, уходящий выше — на следующий этаж.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'thinking' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Так, сейчас... секунду...'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'А ты ключи точно взяла, или мы сейчас будем взламывать собственную хату?'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'big_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша достаёт связку ключей с маленьким брелоком.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'big_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'На месте!'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Девушка подходит к двери, но внезапно останавливается и склоняет голову набок, глядя куда-то в сторону металлического электрощитка, прибитого к стене рядом с их квартирой.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'suspicious' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Слушай... а дверца щитка раньше точно была так приоткрыта? Мне кажется, утром она была закрыта наглухо.'
+        },
+        {
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'suspicious' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Лия переводит взгляд на серый металлический ящик на стене. И правда — дверца чуть-чуть отошла, оставляя узкую чёрную щель, из которой тянет слабым, едва уловимым запахом озона и старой пыли.',
+          choices: [
+            { text: 'Просто захлопнуть дверцу и зайти в квартиру', next: 's2_c2_a', statEffect: { cozy: 1 } },
+            { text: 'Бегло заглянуть в щель', next: 's2_c2_b', statEffect: { horror: 1 } }
+          ]
+        },
+
+        /* --- Сцена 2, Выбор 2А (+1 к уюту, скрыто) --- */
+        {
+          id: 's2_c2_a',
+          bg: 'landing_video',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша не глядя протягивает руку и с лёгким щелчком захлопывает дверцу щитка.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'annoyed' },
+            liya:  { show: true, pos: 'right', emo: 'neutral' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Ладно, забей, это, наверное, электрик какой-нибудь днём лазил, или она от сквозняка открылась. Давай внутрь, я реально замёрзла как собака.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Ну, допустим. Если у нас посреди боя курантов вырубит свет, я буду знать, кто виноват.',
+          next: 's2_enter_apt'
+        },
+
+        /* --- Сцена 2, Выбор 2Б (+1 к хоррору, скрыто) --- */
+        {
+          id: 's2_c2_b',
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'thinking' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Маша чуть приоткрывает дверцу и щурится внутрь.'
+        },
+        {
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'neutral' },
+            liya:  { show: true, pos: 'right', emo: 'suspicious' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'В тусклом свете плафона видны только перепутанные старые провода и ряд чёрных тумблеров — все на месте, ничего необычного.'
+        },
+        {
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'surprised' },
+            liya:  { show: true, pos: 'right', emo: 'nervous' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Только на внутренней стороне металлической дверцы, поверх старой пыли, виднеется свежий, будто только что проведённый пальцем след.'
+        },
+        {
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'nervous' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'Да вроде всё норм, тумблеры на месте... Только пыль кто-то смахнул. Хз, может, соседи проверяли, почему лампочка внизу мигает.'
+        },
+        {
+          bg: 'landing_video',
+          horror: true,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'nervous' },
+            liya:  { show: true, pos: 'right', emo: 'scared' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 30,
+          text: 'Стрёмно как-то. Лучше закрой его нафиг.',
+          next: 's2_enter_apt'
+        },
+
+        /* ==================== ВХОД В КВАРТИРУ + НОКС ==================== */
+        {
+          id: 's2_enter_apt',
+          bg: 'landing_video',
+          sfx: 'apartment_door_meow',
+          horror: false,
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Замок поддаётся со знакомым мягким щелчком.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Стоит приоткрыть дерматиновую дверь, как в лицо тут же ударяет уютное тепло квартиры, пахнущее хвоей, остывшим чаем и чем-то бесконечно домашним.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'big_smile' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Из глубины прихожей доносится недовольное, требовательное мяуканье Нокс, явно возмущённой тем, что её оставили одну с Гарфилдом так надолго.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'laugh' },
+            liya:  { show: true, pos: 'right', emo: 'smile' }
+          },
+          speaker: 'masha',
+          speakerName: 'Маша',
+          voiceStyle: 'masha',
+          typeSpeedMs: 28,
+          text: 'О, слышишь? Начальство уже ругается, что мы опоздали.'
+        },
+        {
+          bg: 'landing_video',
+          chars: {
+            masha: { show: true, pos: 'left', emo: 'smile' },
+            liya:  { show: true, pos: 'right', emo: 'big_smile' }
+          },
+          speaker: 'liya',
+          speakerName: 'Лия',
+          voiceStyle: 'liya',
+          typeSpeedMs: 28,
+          text: 'Всё, на сегодня приключений хватит. Нокс, иди сюда!'
+        },
+        {
+          bg: 'landing_video',
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Как только они переступают порог и поворачивают защёлку, холодный полумрак подъезда с его мигающими лампами и странной тишиной остаётся по ту сторону обитой двери.'
+        },
+        {
+          bg: 'landing_video',
+          music: 'stop',
+          musicFadeMs: 2600,
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'В квартире тепло, мягко горит гирлянда, и всё сразу кажется простым и понятным — обычная предновогодняя суета, где главная проблема на ближайшие пару часов — не сжечь картошку и выбрать, что посмотреть.'
+        },
+        {
+          bg: 'kitchen_dark',
+          fadeToBlackTransition: true,
+          meta: 'Конец Сцены 2 • v18',
+          chars: { masha: { show: false }, liya: { show: false } },
+          speaker: 'narrator',
+          voiceStyle: 'silent',
+          text: 'Конец второй сцены ✨ Готовы переходить к Сцене 3!',
+          choices: [
+            { text: '↺ Переиграть Сцену 2 (Подъезд №31)', next: 'scene2_start' },
+            { text: '↺ Пересмотреть с самого начала (Сцена 1)', next: 'start' },
+            { text: '🔍 Открыть Галерею спрайтов и фонов (44)', action: 'open_gallery' }
           ]
         }
       ];
@@ -1485,6 +2877,7 @@
       const activeBgVideo = document.getElementById('activeBgVideo');
       const svgBgWrap = document.getElementById('svgBgWrap');
       const sceneFade = document.getElementById('sceneFade');
+      const lampFlicker = document.getElementById('lampFlicker');
       const topHud = document.getElementById('topHud');
       const panControls = document.getElementById('panControls');
       const bottomUi = document.getElementById('bottomUi');
@@ -1496,6 +2889,16 @@
 
       const sceneMetaEl = document.getElementById('sceneMeta');
       const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const settingsToggleBtn = document.getElementById('settingsToggleBtn');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+      const volVoiceSlider = document.getElementById('volVoiceSlider');
+      const volAmbienceSlider = document.getElementById('volAmbienceSlider');
+      const volMusicSlider = document.getElementById('volMusicSlider');
+      const volVoiceVal = document.getElementById('volVoiceVal');
+      const volAmbienceVal = document.getElementById('volAmbienceVal');
+      const volMusicVal = document.getElementById('volMusicVal');
+      const volResetBtn = document.getElementById('volResetBtn');
       const devToggleBtn = document.getElementById('devToggleBtn');
       const devPanel = document.getElementById('devPanel');
       const choicesBox = document.getElementById('choicesBox');
@@ -1542,7 +2945,9 @@
         introTimers: [],
         currentBg: 'kitchen_video',
         loadedVideoBgId: null,
-        waitingChoice: false
+        waitingChoice: false,
+        stats: { cozy: 0, horror: 0 },
+        volumes: { voice: 1.0, ambience: 1.0, music: 1.0 }
       };
 
       if (!CONFIG.SHOW_DEV_PANEL) devToggleBtn.style.display = 'none';
@@ -1580,8 +2985,8 @@
       }
 
       const panState = {
-        current: 0.90,
-        target: 0.90,
+        current: 0.50,
+        target: 0.50,
         autoPan: true,
         autoPhase: 0,
         dragging: false,
@@ -1605,7 +3010,7 @@
           return;
         }
 
-        const videoAspect = videoAspects[bgId] || (bgId === 'kitchen_video' ? 16 / 9 : viewportAspect);
+        const videoAspect = videoAspects[bgId] || ((bgId === 'kitchen_video' || bgId === 'entrance_video' || bgId === 'landing_video') ? 16 / 9 : viewportAspect);
         const isWide = videoAspect > viewportAspect * 1.12;
 
         if (isWide) {
@@ -1656,10 +3061,9 @@
 
         if (panState.canPan && !galleryModal.classList.contains('open')) {
           if (panState.autoPan && !panState.dragging && now > panState.userHoldUntil) {
-            panState.autoPhase += dt * 0.14;
-            const drift = Math.sin(panState.autoPhase) * 0.16;
-            const desired = Math.max(0.06, Math.min(0.96, panState.target + drift));
-            panState.current += (desired - panState.current) * Math.min(1, dt * 1.4);
+            panState.autoPhase += dt * 0.11;
+            const desired = 0.50 + Math.sin(panState.autoPhase) * 0.38;
+            panState.current += (desired - panState.current) * Math.min(1, dt * 0.9);
           } else if (!panState.dragging) {
             panState.current += (panState.target - panState.current) * Math.min(1, dt * 5.0);
           }
@@ -1721,19 +3125,24 @@
         let ctx = null;
         let masterGain = null;
         let compressor = null;
+        let ambientUserGain = null;
         let ambientGain = null;
+        let sfxGain = null;
         let windGain = null;
         let clockGain = null;
         let lofiGain = null;
         let voiceGain = null;
+        let currentMusicBaseVol = 0.26;
 
         let windRunning = false;
         let clockTimer = null;
         let clockTickToggle = false;
-        let lofiTimer = null;
-        let lofiBarIndex = 0;
         let lofiStartTimeout = null;
         let isDucked = false;
+        let activeMusicKey = null;
+        let activeMusicAudio = null;
+        let musicFadeRaf = null;
+        const musicCache = {};
 
         function init() {
           if (!gameState.soundOn) return null;
@@ -1759,9 +3168,17 @@
               masterGain.connect(compressor);
               compressor.connect(ctx.destination);
 
+              ambientUserGain = ctx.createGain();
+              ambientUserGain.gain.value = gameState.volumes.ambience;
+              ambientUserGain.connect(masterGain);
+
               ambientGain = ctx.createGain();
               ambientGain.gain.value = 1.0;
-              ambientGain.connect(masterGain);
+              ambientGain.connect(ambientUserGain);
+
+              sfxGain = ctx.createGain();
+              sfxGain.gain.value = 1.0;
+              sfxGain.connect(ambientUserGain);
 
               windGain = ctx.createGain();
               windGain.gain.value = 0.0;
@@ -1776,7 +3193,7 @@
               lofiGain.connect(ambientGain);
 
               voiceGain = ctx.createGain();
-              voiceGain.gain.value = 0.85;
+              voiceGain.gain.value = 0.85 * gameState.volumes.voice;
               voiceGain.connect(masterGain);
             }
             if (ctx.state === 'suspended') ctx.resume();
@@ -1787,7 +3204,7 @@
         }
 
         function stopAmbienceImmediate() {
-          clearTimeout(lofiStartTimeout);
+          stopMusic(250);
           if (!ctx) return;
           isDucked = true;
           const now = ctx.currentTime;
@@ -1902,81 +3319,181 @@
           }
         }
 
-        // Уютный мягкий зимний Lo-Fi (чистые синусы/тёплый Rhodes без клиппинга)
-        const LOFI_CHORDS = [
-          { bass: 87.31,  notes: [174.61, 220.00, 261.63, 329.63], melody: [523.25, 659.25] },
-          { bass: 82.41,  notes: [164.81, 196.00, 246.94],         melody: [493.88, 587.33] },
-          { bass: 73.42,  notes: [146.83, 174.61, 220.00, 261.63], melody: [440.00, 523.25] },
-          { bass: 65.41,  notes: [130.81, 164.81, 196.00, 246.94], melody: [392.00, 493.88] },
-          { bass: 110.00, notes: [164.81, 196.00, 246.94],         melody: [659.25, 523.25] },
-          { bass: 73.42,  notes: [146.83, 174.61, 220.00, 261.63], melody: [440.00, 523.25] },
-          { bass: 98.00,  notes: [146.83, 174.61, 246.94],         melody: [587.33, 440.00] },
-          { bass: 65.41,  notes: [130.81, 164.81, 196.00, 246.94], melody: [523.25, 392.00] }
-        ];
+        // --- НАДЁЖНЫЙ ОДНОКАНАЛЬНЫЙ МУЗЫКАЛЬНЫЙ ПЛЕЕР (#bgmPlayer + АВТОПОВТОР + СТАТУС) ---
+        const bgmEl = document.getElementById('bgmPlayer');
+        const musicDebugEl = document.getElementById('musicDebugStatus');
+        let musicRetryCount = 0;
 
-        function playSoftPadNote(freq, startTime, duration, vol) {
-          if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const lp = ctx.createBiquadFilter();
-          const g = ctx.createGain();
-
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, startTime);
-
-          lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(950, startTime);
-          lp.frequency.exponentialRampToValueAtTime(420, startTime + duration);
-
-          // Мягкая атака 90ms и плавный хвост: НИКАКИХ щелчков
-          g.gain.setValueAtTime(0.0001, startTime);
-          g.gain.linearRampToValueAtTime(vol, startTime + 0.09);
-          g.gain.exponentialRampToValueAtTime(vol * 0.45, startTime + duration * 0.55);
-          g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-          osc.connect(lp); lp.connect(g); g.connect(lofiGain);
-          osc.start(startTime);
-          osc.stop(startTime + duration + 0.08);
+        function setMusicDebug(msg, isErr = false) {
+          if (!musicDebugEl) return;
+          musicDebugEl.textContent = msg;
+          musicDebugEl.style.color = isErr ? '#f87171' : '#a7f3d0';
         }
 
-        function playWinterBell(freq, startTime, vol) {
-          if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, startTime);
-          g.gain.setValueAtTime(0.0001, startTime);
-          g.gain.linearRampToValueAtTime(vol, startTime + 0.035);
-          g.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.8);
-          osc.connect(g); g.connect(lofiGain);
-          osc.start(startTime); osc.stop(startTime + 1.85);
+        function fmtSec(sec) {
+          if (!isFinite(sec) || sec < 0) return '0:00';
+          const m = Math.floor(sec / 60);
+          const s = Math.floor(sec % 60);
+          return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        function scheduleLofiBar() {
-          if (!ctx || !gameState.soundOn || document.hidden) return;
-          const now = ctx.currentTime + 0.08; // Небольшой lookahead против джиттера на мобильном!
-          const bar = LOFI_CHORDS[lofiBarIndex % LOFI_CHORDS.length];
-          lofiBarIndex++;
+        bgmEl.addEventListener('playing', () => {
+          const info = activeMusicKey ? ASSETS.music[activeMusicKey] : null;
+          setMusicDebug(`▶ ${info ? info.label : 'Трек'}: играет (${fmtSec(bgmEl.currentTime)} / ${fmtSec(bgmEl.duration)})`);
+        });
+        bgmEl.addEventListener('timeupdate', () => {
+          if (!bgmEl.paused && activeMusicKey) {
+            const info = ASSETS.music[activeMusicKey];
+            setMusicDebug(`▶ ${info ? info.label : 'Трек'}: ${fmtSec(bgmEl.currentTime)} / ${fmtSec(bgmEl.duration)}`);
+          }
+        });
+        bgmEl.addEventListener('error', () => {
+          const errCode = bgmEl.error ? bgmEl.error.code : '?';
+          const key = activeMusicKey;
+          const info = key ? ASSETS.music[key] : null;
+          if (info && musicRetryCount < 3) {
+            musicRetryCount++;
+            setMusicDebug(`⏳ Переподключение трека (${musicRetryCount}/3)…`, true);
+            setTimeout(() => {
+              if (activeMusicKey === key) {
+                bgmEl.src = info.url + `?r=${Date.now()}_${musicRetryCount}`;
+                bgmEl.load();
+                bgmEl.play().catch(() => {});
+              }
+            }, 600 * musicRetryCount);
+          } else {
+            setMusicDebug(`❌ Ошибка загрузки трека (код ${errCode})`, true);
+          }
+        });
 
-          playSoftPadNote(bar.bass, now, 3.2, 0.085);
-          bar.notes.forEach((n, idx) => playSoftPadNote(n, now + idx * 0.06, 3.0, 0.042));
-          bar.melody.forEach((mFreq, idx) => playWinterBell(mFreq, now + 0.65 + idx * 1.15, 0.022));
+        function fadeAudioVolume(audioEl, targetVol, durationMs, onDone) {
+          if (!audioEl) { if (onDone) onDone(); return; }
+          const startVol = audioEl.volume;
+          const startTs = performance.now();
+          const dur = Math.max(50, durationMs);
+
+          function tick(now) {
+            const p = Math.min(1, (now - startTs) / dur);
+            const eased = p * (2 - p);
+            const nextVol = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * eased));
+            try { audioEl.volume = nextVol; } catch (e) {}
+            if (p < 1) {
+              audioEl._fadeId = requestAnimationFrame(tick);
+            } else {
+              audioEl._fadeId = null;
+              if (onDone) onDone();
+            }
+          }
+          if (audioEl._fadeId) cancelAnimationFrame(audioEl._fadeId);
+          audioEl._fadeId = requestAnimationFrame(tick);
+        }
+
+        function stopMusic(fadeMs = 900) {
+          clearTimeout(lofiStartTimeout);
+          activeMusicKey = null;
+          activeMusicAudio = null;
+          setMusicDebug('⏹ Музыка остановлена');
+          fadeAudioVolume(bgmEl, 0, fadeMs, () => {
+            if (!activeMusicKey) {
+              try {
+                bgmEl.pause();
+                bgmEl.currentTime = 0;
+              } catch (e) {}
+            }
+          });
+        }
+
+        function unlockAllMusic() {
+          // Больше не качаем 3 MP3 одновременно — достаточно разблокировать один #bgmPlayer
+          try {
+            if (bgmEl.paused && !activeMusicKey) {
+              bgmEl.volume = 0;
+            }
+          } catch (e) {}
+        }
+
+        function playMusic(trackKey, opts = {}) {
+          clearTimeout(lofiStartTimeout);
+          const info = ASSETS.music[trackKey];
+          if (!info) return;
+          const delayMs = opts.delayMs || 0;
+          const fadeInMs = opts.fadeInMs || 2000;
+          const fadeOutPrevMs = opts.fadeOutPrevMs || 550;
+          const baseVol = opts.vol !== undefined ? opts.vol : info.vol;
+          currentMusicBaseVol = baseVol;
+          const targetVol = gameState.soundOn ? (baseVol * gameState.volumes.music) : 0;
+
+          if (activeMusicKey === trackKey && !bgmEl.paused) {
+            fadeAudioVolume(bgmEl, targetVol, fadeInMs);
+            return;
+          }
+
+          const wasPlayingOther = activeMusicKey && activeMusicKey !== trackKey && !bgmEl.paused;
+          activeMusicKey = trackKey;
+          activeMusicAudio = bgmEl;
+          musicRetryCount = 0;
+
+          const startTrack = () => {
+            if (activeMusicKey !== trackKey) return;
+            setMusicDebug(`⏳ Загрузка: ${info.label}…`);
+            try {
+              bgmEl.pause();
+              bgmEl.removeAttribute('src');
+              bgmEl.load();
+              bgmEl.src = info.url;
+              bgmEl.currentTime = 0;
+              bgmEl.volume = 0;
+              bgmEl.load();
+            } catch (e) {}
+            const p = bgmEl.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {
+                setMusicDebug(`⏳ Нажми на экран для запуска: ${info.label}`);
+                const retryOnce = () => {
+                  if (activeMusicKey === trackKey && bgmEl.paused) {
+                    bgmEl.play().catch(() => {});
+                  }
+                };
+                document.addEventListener('click', retryOnce, { once: true });
+              });
+            }
+            const v = gameState.soundOn ? (baseVol * gameState.volumes.music) : 0;
+            fadeAudioVolume(bgmEl, v, fadeInMs);
+          };
+
+          if (delayMs > 0) {
+            lofiStartTimeout = setTimeout(startTrack, delayMs);
+          } else if (wasPlayingOther) {
+            // Плавно гасим предыдущий трек и сразу запускаем новый
+            fadeAudioVolume(bgmEl, 0, fadeOutPrevMs, startTrack);
+          } else {
+            startTrack();
+          }
+        }
+
+        let musicDuckTimer = null;
+        function duckMusicTemporarily(lowVol = 0.06, holdMs = 2600, fadeDownMs = 350, fadeUpMs = 1200) {
+          if (!activeMusicKey || !gameState.soundOn) return;
+          clearTimeout(musicDuckTimer);
+          const info = ASSETS.music[activeMusicKey];
+          const normalVol = (info ? info.vol : currentMusicBaseVol) * gameState.volumes.music;
+          fadeAudioVolume(bgmEl, lowVol * gameState.volumes.music, fadeDownMs);
+          musicDuckTimer = setTimeout(() => {
+            if (activeMusicKey && gameState.soundOn) {
+              fadeAudioVolume(bgmEl, normalVol, fadeUpMs);
+            }
+          }, holdMs);
+        }
+
+        function fadeMusicTo(vol, durationMs = 2000) {
+          currentMusicBaseVol = vol;
+          if (!activeMusicKey) return;
+          const v = gameState.soundOn ? (vol * gameState.volumes.music) : 0;
+          fadeAudioVolume(bgmEl, v, durationMs);
         }
 
         function startLofi(delayMs = 0) {
-          const c = init();
-          if (!c) return;
-          clearTimeout(lofiStartTimeout);
-          lofiStartTimeout = setTimeout(() => {
-            if (!gameState.soundOn) return;
-            const now = c.currentTime;
-            lofiGain.gain.cancelScheduledValues(now);
-            lofiGain.gain.setValueAtTime(lofiGain.gain.value, now);
-            lofiGain.gain.linearRampToValueAtTime(0.58, now + 3.6);
-            if (!lofiTimer) {
-              scheduleLofiBar();
-              lofiTimer = setInterval(scheduleLofiBar, 3400);
-            }
-          }, delayMs);
+          playMusic('kitchen', { delayMs, fadeInMs: 2400 });
         }
 
         function duckForSilence() {
@@ -2068,6 +3585,413 @@
           const c = init();
           if (!c) return;
           const now = c.currentTime + 0.02;
+
+          if (name === 'phone_ring') {
+            // Тихий уютный звонок мобильного телефона (2 мягких перелива)
+            const notes = [
+              { t: 0.00, f: 659.25, d: 0.16 },
+              { t: 0.17, f: 783.99, d: 0.16 },
+              { t: 0.34, f: 987.77, d: 0.24 },
+              { t: 0.95, f: 659.25, d: 0.16 },
+              { t: 1.12, f: 783.99, d: 0.16 },
+              { t: 1.29, f: 987.77, d: 0.24 }
+            ];
+            notes.forEach((n) => {
+              const osc = c.createOscillator();
+              const lp = c.createBiquadFilter();
+              const g = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(n.f, now + n.t);
+              lp.type = 'lowpass';
+              lp.frequency.value = 1800;
+              g.gain.setValueAtTime(0.0001, now + n.t);
+              g.gain.linearRampToValueAtTime(0.055, now + n.t + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0004, now + n.t + n.d);
+              osc.connect(lp); lp.connect(g); g.connect(sfxGain);
+              osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.03);
+            });
+            return;
+          }
+
+          if (name === 'phone_click') {
+            // Короткий щелчок ответа на звонок
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1150, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.035);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.09, now + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+            osc.connect(g); g.connect(sfxGain);
+            osc.start(now); osc.stop(now + 0.048);
+            return;
+          }
+
+          if (name === 'phone_masha_talk') {
+            // Естественная речь Маши по телефону: спокойный слоговой ритм с паузами между фразами
+            const syllables = [
+              // Фраза 1 ("Бро, ты не поверишь...")
+              { t: 0.00, f: 520, d: 0.095 },
+              { t: 0.14, f: 555, d: 0.085 },
+              { t: 0.28, f: 535, d: 0.090 },
+              { t: 0.43, f: 575, d: 0.110 },
+              // Пауза на вдох
+              // Фраза 2 ("...у меня пакет порвался...")
+              { t: 0.78, f: 530, d: 0.090 },
+              { t: 0.93, f: 560, d: 0.085 },
+              { t: 1.08, f: 515, d: 0.095 },
+              { t: 1.24, f: 550, d: 0.085 },
+              { t: 1.39, f: 585, d: 0.120 },
+              // Пауза
+              // Фраза 3 ("...спустись, пожалуйста!")
+              { t: 1.76, f: 545, d: 0.090 },
+              { t: 1.91, f: 525, d: 0.090 },
+              { t: 2.07, f: 565, d: 0.100 },
+              { t: 2.24, f: 510, d: 0.125 }
+            ];
+            syllables.forEach((s) => {
+              const osc = c.createOscillator();
+              const bp = c.createBiquadFilter();
+              const g = c.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(s.f, now + s.t);
+              osc.frequency.exponentialRampToValueAtTime(s.f * 0.96, now + s.t + s.d);
+              bp.type = 'bandpass';
+              bp.frequency.value = 920;
+              bp.Q.value = 1.4;
+              g.gain.setValueAtTime(0.0001, now + s.t);
+              g.gain.linearRampToValueAtTime(0.064, now + s.t + 0.016);
+              g.gain.exponentialRampToValueAtTime(0.0005, now + s.t + s.d);
+              osc.connect(bp); bp.connect(g); g.connect(voiceGain);
+              osc.start(now + s.t); osc.stop(now + s.t + s.d + 0.02);
+            });
+            return;
+          }
+
+          if (name === 'lamp_buzz') {
+            // Тихое нервное электрическое гудение мигающего фонаря
+            const osc = c.createOscillator();
+            const osc2 = c.createOscillator();
+            const bp = c.createBiquadFilter();
+            const g = c.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, now);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(200, now);
+            bp.type = 'bandpass';
+            bp.frequency.value = 320;
+            bp.Q.value = 2.4;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.045, now + 0.06);
+            g.gain.setValueAtTime(0.008, now + 0.25);
+            g.gain.linearRampToValueAtTime(0.052, now + 0.42);
+            g.gain.exponentialRampToValueAtTime(0.0004, now + 1.35);
+            osc.connect(bp); osc2.connect(bp); bp.connect(g); g.connect(sfxGain);
+            osc.start(now); osc2.start(now);
+            osc.stop(now + 1.4); osc2.stop(now + 1.4);
+            return;
+          }
+
+          if (name === 'wind_gust') {
+            // Порыв зимнего ветра посильнее
+            const len = Math.floor(c.sampleRate * 2.2);
+            const buf = c.createBuffer(1, len, c.sampleRate);
+            const data = buf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+              data[i] = last * 2.2;
+            }
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(280, now);
+            bp.frequency.linearRampToValueAtTime(520, now + 0.9);
+            bp.frequency.linearRampToValueAtTime(240, now + 2.1);
+            bp.Q.value = 1.8;
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.24, now + 0.7);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 2.15);
+            src.connect(bp); bp.connect(g); g.connect(sfxGain);
+            src.start(now);
+            return;
+          }
+
+          if (name === 'intercom_steps') {
+            // 1. Писк домофона (2 коротких бипа)
+            [0.0, 0.14].forEach((off) => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(1680, now + off);
+              g.gain.setValueAtTime(0.0001, now + off);
+              g.gain.linearRampToValueAtTime(0.055, now + off + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.09);
+              osc.connect(g); g.connect(sfxGain);
+              osc.start(now + off); osc.stop(now + off + 0.11);
+            });
+            // 2. Тяжёлый металлический стук подъездной двери
+            const thud = c.createOscillator();
+            const thudG = c.createGain();
+            thud.type = 'triangle';
+            thud.frequency.setValueAtTime(105, now + 0.48);
+            thud.frequency.exponentialRampToValueAtTime(34, now + 0.66);
+            thudG.gain.setValueAtTime(0.001, now + 0.48);
+            thudG.gain.linearRampToValueAtTime(0.22, now + 0.495);
+            thudG.gain.exponentialRampToValueAtTime(0.0006, now + 0.72);
+            thud.connect(thudG); thudG.connect(sfxGain);
+            thud.start(now + 0.48); thud.stop(now + 0.75);
+            // 3. Быстрые шаги по хрустящему снегу
+            [0.85, 1.15, 1.44, 1.72, 2.00].forEach((off) => {
+              const len = Math.floor(c.sampleRate * 0.14);
+              const buf = c.createBuffer(1, len, c.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+              const src = c.createBufferSource();
+              src.buffer = buf;
+              const hp = c.createBiquadFilter();
+              hp.type = 'bandpass';
+              hp.frequency.value = 1800;
+              hp.Q.value = 0.9;
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.0001, now + off);
+              g.gain.linearRampToValueAtTime(0.09, now + off + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0005, now + off + 0.13);
+              src.connect(hp); hp.connect(g); g.connect(sfxGain);
+              src.start(now + off);
+            });
+            return;
+          }
+
+          if (name === 'bag_rustle') {
+            // Мягкое шуршание пакетов
+            [0.0, 0.28, 0.58].forEach((off) => {
+              const len = Math.floor(c.sampleRate * 0.24);
+              const buf = c.createBuffer(1, len, c.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                const env = Math.sin((i / len) * Math.PI);
+                d[i] = (Math.random() * 2 - 1) * env * 0.5;
+              }
+              const src = c.createBufferSource();
+              src.buffer = buf;
+              const bp = c.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.value = 2400;
+              bp.Q.value = 1.2;
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.055, now + off);
+              src.connect(bp); bp.connect(g); g.connect(sfxGain);
+              src.start(now + off);
+            });
+            return;
+          }
+
+          if (name === 'heavy_door') {
+            // Металлический скрип открывающейся подъездной двери + тяжёлый стук закрытия
+            const creak = c.createOscillator();
+            const creakBp = c.createBiquadFilter();
+            const creakG = c.createGain();
+            creak.type = 'sawtooth';
+            creak.frequency.setValueAtTime(340, now + 0.05);
+            creak.frequency.linearRampToValueAtTime(490, now + 0.45);
+            creak.frequency.linearRampToValueAtTime(290, now + 0.85);
+            creakBp.type = 'bandpass';
+            creakBp.frequency.value = 680;
+            creakBp.Q.value = 4.5;
+            creakG.gain.setValueAtTime(0.0001, now + 0.05);
+            creakG.gain.linearRampToValueAtTime(0.032, now + 0.2);
+            creakG.gain.exponentialRampToValueAtTime(0.0004, now + 0.92);
+            creak.connect(creakBp); creakBp.connect(creakG); creakG.connect(sfxGain);
+            creak.start(now + 0.05); creak.stop(now + 0.96);
+
+            const slam = c.createOscillator();
+            const slamG = c.createGain();
+            slam.type = 'triangle';
+            slam.frequency.setValueAtTime(115, now + 1.15);
+            slam.frequency.exponentialRampToValueAtTime(30, now + 1.38);
+            slamG.gain.setValueAtTime(0.001, now + 1.15);
+            slamG.gain.linearRampToValueAtTime(0.28, now + 1.165);
+            slamG.gain.exponentialRampToValueAtTime(0.0005, now + 1.48);
+            slam.connect(slamG); slamG.connect(sfxGain);
+            slam.start(now + 1.15); slam.stop(now + 1.52);
+            return;
+          }
+
+          if (name === 'stairwell_buzz') {
+            // Тихое назойливое жужжание и потрескивание старой подъездной лампочки
+            duckMusicTemporarily(0.08, 2200, 300, 1000);
+            const osc = c.createOscillator();
+            const osc2 = c.createOscillator();
+            const bp = c.createBiquadFilter();
+            const g = c.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, now);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(200, now);
+            bp.type = 'bandpass';
+            bp.frequency.value = 340;
+            bp.Q.value = 3.2;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.036, now + 0.12);
+            g.gain.setValueAtTime(0.006, now + 0.48);
+            g.gain.linearRampToValueAtTime(0.044, now + 0.62);
+            g.gain.setValueAtTime(0.012, now + 1.05);
+            g.gain.linearRampToValueAtTime(0.034, now + 1.2);
+            g.gain.exponentialRampToValueAtTime(0.0004, now + 2.1);
+            osc.connect(bp); osc2.connect(bp); bp.connect(g); g.connect(sfxGain);
+            osc.start(now); osc2.start(now);
+            osc.stop(now + 2.15); osc2.stop(now + 2.15);
+            return;
+          }
+
+          if (name === 'stair_steps') {
+            // Глухие шаги по бетонным ступенькам + скрип старых деревянных перил + шуршание
+            duckMusicTemporarily(0.09, 2800, 350, 1100);
+            [0.05, 0.52, 0.98, 1.44, 1.90, 2.36].forEach((off, idx) => {
+              const stepOsc = c.createOscillator();
+              const lp = c.createBiquadFilter();
+              const g = c.createGain();
+              stepOsc.type = 'triangle';
+              stepOsc.frequency.setValueAtTime(idx % 2 === 0 ? 115 : 98, now + off);
+              stepOsc.frequency.exponentialRampToValueAtTime(38, now + off + 0.11);
+              lp.type = 'lowpass';
+              lp.frequency.value = 320;
+              g.gain.setValueAtTime(0.0001, now + off);
+              g.gain.linearRampToValueAtTime(0.16, now + off + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0006, now + off + 0.14);
+              stepOsc.connect(lp); lp.connect(g); g.connect(sfxGain);
+              stepOsc.start(now + off); stepOsc.stop(now + off + 0.16);
+            });
+            // Скрип старых деревянных перил
+            const creak = c.createOscillator();
+            const creakBp = c.createBiquadFilter();
+            const creakG = c.createGain();
+            creak.type = 'sawtooth';
+            creak.frequency.setValueAtTime(420, now + 0.72);
+            creak.frequency.linearRampToValueAtTime(560, now + 1.05);
+            creak.frequency.linearRampToValueAtTime(360, now + 1.38);
+            creakBp.type = 'bandpass';
+            creakBp.frequency.value = 820;
+            creakBp.Q.value = 5.0;
+            creakG.gain.setValueAtTime(0.0001, now + 0.72);
+            creakG.gain.linearRampToValueAtTime(0.028, now + 0.90);
+            creakG.gain.exponentialRampToValueAtTime(0.0004, now + 1.44);
+            creak.connect(creakBp); creakBp.connect(creakG); creakG.connect(sfxGain);
+            creak.start(now + 0.72); creak.stop(now + 1.48);
+            return;
+          }
+
+          if (name === 'three_knocks') {
+            // Три громких резких, сухих удара сверху (тук-тук-тук) в мёртвой тишине!
+            duckMusicTemporarily(0.012, 3600, 180, 1600);
+            [0.35, 0.68, 1.01].forEach((off) => {
+              // Резкий деревянно-металлический удар
+              const osc = c.createOscillator();
+              const bp = c.createBiquadFilter();
+              const g = c.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(240, now + off);
+              osc.frequency.exponentialRampToValueAtTime(68, now + off + 0.085);
+              bp.type = 'bandpass';
+              bp.frequency.value = 520;
+              bp.Q.value = 1.4;
+              g.gain.setValueAtTime(0.001, now + off);
+              g.gain.linearRampToValueAtTime(0.42, now + off + 0.005);
+              g.gain.exponentialRampToValueAtTime(0.0006, now + off + 0.14);
+              osc.connect(bp); bp.connect(g); g.connect(sfxGain);
+              osc.start(now + off); osc.stop(now + off + 0.16);
+
+              // Сухой щелчок-атака удара
+              const len = Math.floor(c.sampleRate * 0.055);
+              const buf = c.createBuffer(1, len, c.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.2));
+              const src = c.createBufferSource();
+              src.buffer = buf;
+              const nBp = c.createBiquadFilter();
+              nBp.type = 'bandpass';
+              nBp.frequency.value = 1350;
+              nBp.Q.value = 1.6;
+              const nG = c.createGain();
+              nG.gain.setValueAtTime(0.28, now + off);
+              src.connect(nBp); nBp.connect(nG); nG.connect(sfxGain);
+              src.start(now + off);
+            });
+            return;
+          }
+
+          if (name === 'apartment_door_meow') {
+            // 1. Два оборота металлического замка + скрип входной двери + требовательное «Мяу» Нокс!
+            duckMusicTemporarily(0.08, 3400, 300, 1200);
+            // Два чётких щелчка замка
+            [0.05, 0.34].forEach((off) => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(1450, now + off);
+              osc.frequency.exponentialRampToValueAtTime(520, now + off + 0.032);
+              const bp = c.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.value = 1600;
+              bp.Q.value = 2.0;
+              g.gain.setValueAtTime(0.001, now + off);
+              g.gain.linearRampToValueAtTime(0.11, now + off + 0.004);
+              g.gain.exponentialRampToValueAtTime(0.0005, now + off + 0.045);
+              osc.connect(bp); bp.connect(g); g.connect(sfxGain);
+              osc.start(now + off); osc.stop(now + off + 0.055);
+            });
+            // Скрип открывающейся входной двери
+            const creak = c.createOscillator();
+            const creakBp = c.createBiquadFilter();
+            const creakG = c.createGain();
+            creak.type = 'sawtooth';
+            creak.frequency.setValueAtTime(380, now + 0.62);
+            creak.frequency.linearRampToValueAtTime(510, now + 1.02);
+            creak.frequency.linearRampToValueAtTime(330, now + 1.38);
+            creakBp.type = 'bandpass';
+            creakBp.frequency.value = 740;
+            creakBp.Q.value = 4.2;
+            creakG.gain.setValueAtTime(0.0001, now + 0.62);
+            creakG.gain.linearRampToValueAtTime(0.028, now + 0.78);
+            creakG.gain.exponentialRampToValueAtTime(0.0004, now + 1.44);
+            creak.connect(creakBp); creakBp.connect(creakG); creakG.connect(sfxGain);
+            creak.start(now + 0.62); creak.stop(now + 1.48);
+
+            // Требовательное кошачье «Мяу!» Нокс из прихожей (формантный синтез)
+            const mStart = now + 1.72;
+            const meowOsc = c.createOscillator();
+            const meowOsc2 = c.createOscillator();
+            const formant = c.createBiquadFilter();
+            const meowG = c.createGain();
+            meowOsc.type = 'sawtooth';
+            meowOsc.frequency.setValueAtTime(520, mStart);
+            meowOsc.frequency.linearRampToValueAtTime(790, mStart + 0.14);
+            meowOsc.frequency.linearRampToValueAtTime(640, mStart + 0.42);
+            meowOsc.frequency.exponentialRampToValueAtTime(460, mStart + 0.64);
+            meowOsc2.type = 'triangle';
+            meowOsc2.frequency.setValueAtTime(1040, mStart);
+            meowOsc2.frequency.linearRampToValueAtTime(1580, mStart + 0.14);
+            meowOsc2.frequency.linearRampToValueAtTime(920, mStart + 0.64);
+            formant.type = 'bandpass';
+            formant.frequency.setValueAtTime(1100, mStart);
+            formant.frequency.linearRampToValueAtTime(1850, mStart + 0.18);
+            formant.frequency.linearRampToValueAtTime(1250, mStart + 0.64);
+            formant.Q.value = 2.6;
+            meowG.gain.setValueAtTime(0.0001, mStart);
+            meowG.gain.linearRampToValueAtTime(0.11, mStart + 0.08);
+            meowG.gain.linearRampToValueAtTime(0.095, mStart + 0.36);
+            meowG.gain.exponentialRampToValueAtTime(0.0005, mStart + 0.66);
+            meowOsc.connect(formant); meowOsc2.connect(formant);
+            formant.connect(meowG); meowG.connect(sfxGain);
+            meowOsc.start(mStart); meowOsc2.start(mStart);
+            meowOsc.stop(mStart + 0.70); meowOsc2.stop(mStart + 0.70);
+            return;
+          }
+
           if (name === 'hallway_thump') {
             [0, 0.18].forEach((off, idx) => {
               const osc = c.createOscillator();
@@ -2081,9 +4005,45 @@
               g.gain.setValueAtTime(0.001, now + off);
               g.gain.linearRampToValueAtTime(0.16, now + off + 0.012);
               g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
-              osc.connect(lp); lp.connect(g); g.connect(masterGain);
+              osc.connect(lp); lp.connect(g); g.connect(sfxGain);
               osc.start(now + off); osc.stop(now + off + 0.17);
             });
+          }
+        }
+
+        function setAmbienceProfile(profile) {
+          const c = init();
+          if (!c) return;
+          isDucked = false;
+          const now = c.currentTime;
+          if (profile === 'street') {
+            // Улица (Маша одна): ветер умеренный, часы выключены
+            startWind();
+            windGain.gain.cancelScheduledValues(now);
+            windGain.gain.setValueAtTime(windGain.gain.value, now);
+            windGain.gain.linearRampToValueAtTime(0.28, now + 1.8);
+            clockGain.gain.cancelScheduledValues(now);
+            clockGain.gain.setTargetAtTime(0.0, now, 0.25);
+          } else if (profile === 'street_liya') {
+            // Улица (пришла Лия): ветер чуть тише, чтобы музыка звучала чисто и отчётливо
+            startWind();
+            windGain.gain.cancelScheduledValues(now);
+            windGain.gain.setValueAtTime(windGain.gain.value, now);
+            windGain.gain.linearRampToValueAtTime(0.17, now + 1.8);
+            clockGain.gain.cancelScheduledValues(now);
+            clockGain.gain.setTargetAtTime(0.0, now, 0.25);
+          } else if (profile === 'stairwell') {
+            // Внутри подъезда: шум ветра снаружи резко стихает, часов нет
+            windGain.gain.cancelScheduledValues(now);
+            windGain.gain.setTargetAtTime(0.0, now, 0.25);
+            clockGain.gain.cancelScheduledValues(now);
+            clockGain.gain.setTargetAtTime(0.0, now, 0.2);
+          } else if (profile === 'kitchen') {
+            startWind();
+            startClock();
+            windGain.gain.cancelScheduledValues(now);
+            windGain.gain.setValueAtTime(windGain.gain.value, now);
+            windGain.gain.linearRampToValueAtTime(0.24, now + 1.8);
           }
         }
 
@@ -2096,6 +4056,7 @@
               activeVoiceAudio = null;
             }
             activeVoiceAudio = new Audio(VOICE_CLIPS[clipKey]);
+            activeVoiceAudio.volume = gameState.soundOn ? gameState.volumes.voice : 0;
             activeVoiceAudio.play().catch(() => {});
             return true;
           } catch (e) {
@@ -2104,15 +4065,40 @@
         }
 
         function setMuted(muted) {
+          if (activeMusicAudio) {
+            fadeAudioVolume(activeMusicAudio, muted ? 0 : (currentMusicBaseVol * gameState.volumes.music), 220);
+          }
+          if (activeVoiceAudio) {
+            try { activeVoiceAudio.volume = muted ? 0 : gameState.volumes.voice; } catch (e) {}
+          }
           if (!masterGain || !ctx) return;
           const now = ctx.currentTime;
           masterGain.gain.cancelScheduledValues(now);
           masterGain.gain.setTargetAtTime(muted ? 0 : 0.78, now, 0.04);
         }
 
+        function applyUserVolumes() {
+          if (activeMusicAudio && gameState.soundOn) {
+            fadeAudioVolume(activeMusicAudio, currentMusicBaseVol * gameState.volumes.music, 120);
+          }
+          if (activeVoiceAudio && gameState.soundOn) {
+            try { activeVoiceAudio.volume = gameState.volumes.voice; } catch (e) {}
+          }
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (voiceGain) {
+            voiceGain.gain.cancelScheduledValues(now);
+            voiceGain.gain.setTargetAtTime(0.85 * gameState.volumes.voice, now, 0.03);
+          }
+          if (ambientUserGain) {
+            ambientUserGain.gain.cancelScheduledValues(now);
+            ambientUserGain.gain.setTargetAtTime(gameState.volumes.ambience, now, 0.03);
+          }
+        }
+
         return {
           init, stopAmbienceImmediate, startWind, startClock, startLofi,
-          duckForSilence, restoreAmbience, playVoiceBlip, playSfx, playVoiceClip, setMuted
+          duckForSilence, restoreAmbience, setAmbienceProfile, playMusic, stopMusic, fadeMusicTo, unlockAllMusic, playVoiceBlip, playSfx, playVoiceClip, setMuted, applyUserVolumes
         };
       })();
 
@@ -2122,56 +4108,47 @@
       const blinkTimers = { masha: null, liya: null };
       const blinkResetTimers = { masha: null, liya: null };
 
-      function setSafeLayerSrc(imgEl, charId, emo, onReady) {
-        const key = getAssetKey(charId, emo);
-        const cached = preloadedImages[key];
-        const targetUrl = getResolvedUrl(charId, emo);
-
-        if (cached && cached.complete && cached.naturalWidth > 0) {
-          if (imgEl.dataset.loadedSrc !== targetUrl) {
-            imgEl.dataset.loadedSrc = targetUrl;
-            imgEl.src = targetUrl;
-          }
-          imgEl.dataset.ready = '1';
-          if (onReady) onReady();
-          return;
-        }
-
-        if (imgEl.dataset.pendingKey === key) return;
-        imgEl.dataset.pendingKey = key;
-
-        loadSingleImageWithRetry(charId, emo, false, 3).then((res) => {
-          if (imgEl.dataset.pendingKey !== key) return;
-          imgEl.dataset.pendingKey = '';
-          if (res.ok) {
-            if (emo === 'blink' || charState[charId].emo === emo) {
-              imgEl.dataset.loadedSrc = res.url;
-              imgEl.src = res.url;
-              imgEl.dataset.ready = '1';
-              if (onReady) onReady();
-            }
-          }
-        });
-      }
-
       function applySpriteVisibility() {
         ['masha', 'liya'].forEach((charId) => {
           const st = charState[charId];
           const imgs = charImgs[charId];
           const isNeutral = (st.emo === 'neutral');
 
-          const syncLayers = () => {
-            const curNeutral = (charState[charId].emo === 'neutral');
-            const blinkReady = imgs.blink.dataset.ready === '1';
-            const mainReady  = imgs.main.dataset.ready === '1';
-            const showBlink  = curNeutral && blinkReady && charState[charId].isBlinking;
-            imgs.blink.classList.toggle('hidden-layer', !showBlink);
-            imgs.main.classList.toggle('hidden-layer', !mainReady || showBlink);
-          };
+          const blinkUrl = getResolvedUrl(charId, 'blink');
+          if (imgs.blink.dataset.loadedSrc !== blinkUrl) {
+            imgs.blink.dataset.loadedSrc = blinkUrl;
+            imgs.blink.onload = () => { imgs.blink.style.opacity = '1'; };
+            imgs.blink.onerror = () => {
+              imgs.blink.style.opacity = '0';
+              loadSingleImageWithRetry(charId, 'blink', true, 4).then((res) => {
+                if (res.ok) {
+                  imgs.blink.dataset.loadedSrc = res.url;
+                  imgs.blink.src = res.url;
+                }
+              });
+            };
+            imgs.blink.src = blinkUrl;
+          }
 
-          setSafeLayerSrc(imgs.blink, charId, 'blink', syncLayers);
-          setSafeLayerSrc(imgs.main, charId, st.emo, syncLayers);
-          syncLayers();
+          const targetUrl = getResolvedUrl(charId, st.emo);
+          if (imgs.main.dataset.loadedSrc !== targetUrl) {
+            imgs.main.dataset.loadedSrc = targetUrl;
+            imgs.main.onload = () => { imgs.main.style.opacity = '1'; };
+            imgs.main.onerror = () => {
+              // Прячем битую рамку браузера, пока спрайт тихо перекачивается в фоне
+              imgs.main.style.opacity = '0';
+              loadSingleImageWithRetry(charId, st.emo, true, 4).then((res) => {
+                if (res.ok && charState[charId].emo === st.emo) {
+                  imgs.main.dataset.loadedSrc = res.url;
+                  imgs.main.src = res.url;
+                }
+              });
+            };
+            imgs.main.src = targetUrl;
+          }
+
+          imgs.blink.classList.toggle('hidden-layer', !isNeutral);
+          imgs.main.classList.toggle('hidden-layer', isNeutral && st.isBlinking);
         });
       }
 
@@ -2347,6 +4324,10 @@
               sceneMetaEl.textContent = '31 декабря • Улица у подъезда';
               return;
             }
+            if (choice.statEffect) {
+              if (typeof choice.statEffect.cozy === 'number') gameState.stats.cozy += choice.statEffect.cozy;
+              if (typeof choice.statEffect.horror === 'number') gameState.stats.horror += choice.statEffect.horror;
+            }
             choicesBox.innerHTML = '';
             gameState.waitingChoice = false;
             if (choice.next) jumpToId(choice.next);
@@ -2365,10 +4346,7 @@
         if (step.bg) setBackground(step.bg);
         if (step.meta) sceneMetaEl.textContent = step.meta;
         if (typeof step.horror === 'boolean') setHorrorMode(step.horror);
-        if (typeof step.panTarget === 'number') {
-          panState.autoPhase = 0;
-          setPanTarget(step.panTarget, 0);
-        }
+        // Плавный автосдвиг не сбрасывается и не дёргается при тапах по диалогу
         if (typeof step.autoPan === 'boolean') {
           panState.autoPan = step.autoPan;
           syncDevPanelHighlights();
@@ -2379,7 +4357,16 @@
           if (step.ambience.clock) SoundEngine.startClock();
           if (step.ambience.lofi) SoundEngine.startLofi(step.ambience.lofiDelayMs || 0);
         }
+        if (step.ambienceProfile) SoundEngine.setAmbienceProfile(step.ambienceProfile);
+        if (step.music === 'stop') SoundEngine.stopMusic(step.musicFadeMs || 1100);
+        else if (step.music) SoundEngine.playMusic(step.music, { fadeInMs: step.musicFadeMs || 1800, fadeOutPrevMs: 900 });
+        if (typeof step.musicFadeTo === 'number') SoundEngine.fadeMusicTo(step.musicFadeTo, step.musicFadeMs || 2200);
         if (step.sfx) SoundEngine.playSfx(step.sfx);
+        if (step.lampFlicker) {
+          lampFlicker.classList.remove('flickering');
+          void lampFlicker.offsetWidth;
+          lampFlicker.classList.add('flickering');
+        }
 
         if (step.chars) {
           Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
@@ -2394,6 +4381,9 @@
         } else if (step.speaker === 'liya') {
           speakerTag.textContent = step.speakerName || CONFIG.LIYA_NAME;
           speakerTag.classList.add('tag-liya');
+        } else if (step.speaker === 'thought_silent') {
+          speakerTag.classList.add('hidden');
+          dialogueText.classList.add('is-thought');
         } else if (step.speaker === 'thought') {
           speakerTag.textContent = step.speakerName || `${CONFIG.LIYA_NAME} • мысли`;
           speakerTag.classList.add('tag-thought');
@@ -2415,9 +4405,11 @@
       function runBlackScreenIntro(step) {
         clearIntroTimers();
         gameState.inIntro = true;
+        gameState.stats = { cozy: 0, horror: 0 };
 
         SoundEngine.stopAmbienceImmediate();
         toggleDevPanel(false);
+        toggleSettingsPanel(false);
         setUiVisible(false);
         sceneFade.classList.add('solid');
         void sceneFade.offsetWidth;
@@ -2425,12 +4417,10 @@
         setBackground(step.bg || 'kitchen_video');
         setHorrorMode(false);
         sceneMetaEl.textContent = step.meta || '31 декабря • Вечер';
-        if (typeof step.panTarget === 'number') {
-          panState.current = step.panTarget;
-          panState.target = step.panTarget;
-          panState.autoPhase = 0;
-          applyPanTransform();
-        }
+        panState.current = 0.88;
+        panState.target = 0.50;
+        panState.autoPhase = Math.PI / 2;
+        applyPanTransform();
         if (step.chars) {
           Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
         }
@@ -2455,6 +4445,98 @@
         }, 3150));
       }
 
+      function runPhoneCallSequence(step) {
+        clearIntroTimers();
+        gameState.inIntro = true;
+
+        if (step.bg) setBackground(step.bg);
+        if (step.meta) sceneMetaEl.textContent = step.meta;
+        // Плавный автосдвиг не сбрасывается и не дёргается при тапах по диалогу
+        if (step.chars) {
+          Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
+        }
+
+        // Реплик на экране нет — прячем диалоговое окно на время звонка
+        bottomUi.classList.add('ui-hidden');
+        speakerTag.className = 'hidden';
+        dialogueText.textContent = '';
+        nextHint.classList.remove('visible');
+
+        // 1. Музыка на кухне плавно затихает, делая акцент на звонке телефона
+        SoundEngine.fadeMusicTo(0.05, 700);
+        SoundEngine.playSfx('phone_ring');
+
+        // 2. Щелчок ответа на звонок
+        gameState.introTimers.push(setTimeout(() => {
+          SoundEngine.playSfx('phone_click');
+        }, 1750));
+
+        // 3. Спокойная слоговая речь Маши из динамика (без текста на экране)
+        gameState.introTimers.push(setTimeout(() => {
+          SoundEngine.playSfx('phone_masha_talk');
+        }, 2100));
+
+        // 4. Пауза на пару секунд, после чего появляется реплика Лии с её именем и бипами
+        gameState.introTimers.push(setTimeout(() => {
+          gameState.inIntro = false;
+          bottomUi.classList.remove('ui-hidden');
+          renderStep(gameState.stepIndex + 1);
+        }, 6200));
+      }
+
+      function runBlackTransition(step) {
+        clearIntroTimers();
+        gameState.inIntro = true;
+
+        // Плавно уводим в чёрный экран и скрываем интерфейс (если keepMusic — музыка продолжает играть!)
+        if (!step.keepMusic) SoundEngine.stopMusic(1200);
+        toggleDevPanel(false);
+        toggleSettingsPanel(false);
+        setUiVisible(false);
+        sceneFade.style.transition = 'opacity 1.35s ease-in-out';
+        sceneFade.style.opacity = '1';
+        sceneFade.style.pointerEvents = 'auto';
+
+        // Пока экран чёрный — меняем фон на улицу, убираем спрайты, настраиваем уличный звук
+        gameState.introTimers.push(setTimeout(() => {
+          if (step.bg) {
+            setBackground(step.bg);
+            if (step.bg === 'entrance_video' || step.bg === 'landing_video') {
+              panState.current = 0.50;
+              panState.target = 0.50;
+              panState.autoPhase = 0;
+              applyPanTransform();
+            }
+          }
+          if (step.meta) sceneMetaEl.textContent = step.meta;
+          setHorrorMode(Boolean(step.horror));
+          if (step.chars) {
+            Object.keys(step.chars).forEach((charId) => setCharacter(charId, step.chars[charId]));
+          }
+          speakerTag.className = 'hidden';
+          dialogueText.textContent = '';
+          nextHint.classList.remove('visible');
+          if (step.ambienceProfile) SoundEngine.setAmbienceProfile(step.ambienceProfile);
+        }, 1450));
+
+        // Медленно проявляем видео-фон улицы из чёрного экрана
+        gameState.introTimers.push(setTimeout(() => {
+          sceneFade.style.transition = 'opacity 2.6s ease-out';
+          sceneFade.style.opacity = '0';
+          sceneFade.style.pointerEvents = 'none';
+        }, 2150));
+
+        // Когда фон проявился — возвращаем интерфейс и запускаем первую мысль Маши
+        gameState.introTimers.push(setTimeout(() => {
+          sceneFade.style.transition = '';
+          sceneFade.style.opacity = '';
+          sceneFade.style.pointerEvents = '';
+          gameState.inIntro = false;
+          setUiVisible(true);
+          applyStepContent(step);
+        }, 4200));
+      }
+
       function renderStep(index) {
         if (index < 0 || index >= STORY.length) return;
         clearIntroTimers();
@@ -2473,7 +4555,18 @@
           return;
         }
 
+        if (step.phoneCallSequence) {
+          runPhoneCallSequence(step);
+          return;
+        }
+
+        if (step.fadeToBlackTransition) {
+          runBlackTransition(step);
+          return;
+        }
+
         setUiVisible(true);
+        bottomUi.classList.remove('ui-hidden');
 
         if (step.pauseBeforeMs && step.pauseBeforeMs > 0) {
           gameState.isPaused = true;
@@ -2530,7 +4623,7 @@
             ]
           },
           {
-            title: '👧 Эмоции Лии (18 шт.)',
+            title: '👧 Эмоции Лии (19 шт.)',
             items: Object.keys(ASSETS.liya)
               .filter((k) => k !== 'neutral' && k !== 'blink')
               .map((k) => ({ kind: 'img', charId: 'liya', key: k, label: ASSETS.liya[k].label, url: ASSETS.liya[k].url }))
@@ -2542,7 +4635,7 @@
               .map((k) => ({ kind: 'img', charId: 'masha', key: k, label: ASSETS.masha[k].label, url: ASSETS.masha[k].url }))
           },
           {
-            title: '🎬 Задние фоны — видео (2 шт.)',
+            title: '🎬 Задние фоны — видео (4 шт.)',
             items: Object.keys(ASSETS.backgrounds)
               .filter((k) => ASSETS.backgrounds[k].type === 'video')
               .map((k) => ({ kind: 'video', bgId: k, label: ASSETS.backgrounds[k].label, url: ASSETS.backgrounds[k].url }))
@@ -2552,13 +4645,11 @@
         const total = sections.reduce((sum, s) => sum + s.items.length, 0);
 
         function refreshStats() {
-          const okCount   = galleryLoadTasks.filter((t) => t.state === 'ok').length;
-          const warnCount = galleryLoadTasks.filter((t) => t.state === 'warn').length;
-          const errCount  = galleryLoadTasks.filter((t) => t.state === 'err').length;
-          const parts = [`✅ Целых: ${okCount}/${total}`];
-          if (warnCount > 0) parts.push(`⚠️ Обрезано: ${warnCount}`);
-          if (errCount > 0)  parts.push(`❌ Ошибок: ${errCount}`);
-          galleryStats.textContent = parts.join(' • ');
+          const okCount = galleryLoadTasks.filter((t) => t.state === 'ok').length;
+          const errCount = galleryLoadTasks.filter((t) => t.state === 'err').length;
+          galleryStats.textContent = errCount > 0
+            ? `✅ Готово: ${okCount}/${total} • ❌ Ошибок: ${errCount} (жми 🔄)`
+            : `✅ Готово: ${okCount}/${total} (если видна только шапка — жми 🔄 на карточке)`;
         }
 
         sections.forEach((sec) => {
@@ -2611,7 +4702,7 @@
               state: 'pending',
               async run(forceFresh = false) {
                 task.state = 'loading';
-                card.classList.remove('ok', 'warn', 'err');
+                card.classList.remove('ok', 'err');
                 statusSpan.className = 'asset-status';
                 statusSpan.textContent = '⏳ грузится…';
                 refreshStats();
@@ -2620,19 +4711,11 @@
                   const res = await loadSingleImageWithRetry(item.charId, item.key, forceFresh, 3);
                   if (res.ok) {
                     mediaEl.src = res.url;
-                    const isTrunc = await checkImageTruncated(res.url);
-                    card.classList.remove('ok', 'warn', 'err');
-                    if (isTrunc === true) {
-                      task.state = 'warn';
-                      card.classList.add('warn');
-                      statusSpan.className = 'asset-status warn';
-                      statusSpan.textContent = '⚠️ Обрезан!';
-                    } else {
-                      task.state = 'ok';
-                      card.classList.add('ok');
-                      statusSpan.className = 'asset-status ok';
-                      statusSpan.textContent = '✅ OK';
-                    }
+                    task.state = 'ok';
+                    card.classList.add('ok');
+                    statusSpan.className = 'asset-status ok';
+                    statusSpan.textContent = '✅ OK';
+                    // Если этот спрайт сейчас на сцене — обновляем и на сцене!
                     if (charState[item.charId].show && charState[item.charId].emo === item.key) {
                       applySpriteVisibility();
                     }
@@ -2699,6 +4782,7 @@
               sceneFade.classList.remove('solid');
               setUiVisible(true);
               toggleDevPanel(false);
+        toggleSettingsPanel(false);
               if (item.kind === 'video') {
                 setBackground(item.bgId);
                 sceneMetaEl.textContent = item.label;
@@ -2756,7 +4840,8 @@
       });
 
       openGalleryBtn.addEventListener('click', openGallery);
-      openGalleryFromDevBtn.addEventListener('click', () => { toggleDevPanel(false); openGallery(); });
+      openGalleryFromDevBtn.addEventListener('click', () => { toggleDevPanel(false);
+        toggleSettingsPanel(false); openGallery(); });
       closeGalleryBtn.addEventListener('click', () => galleryModal.classList.remove('open'));
 
       /* =========================================================================
@@ -2769,8 +4854,76 @@
         if (gameState.soundOn) SoundEngine.init();
       });
 
+      function toggleSettingsPanel(forceState) {
+        const isOpen = typeof forceState === 'boolean' ? forceState : !settingsPanel.classList.contains('open');
+        if (isOpen) {
+          devPanel.classList.remove('open');
+          devToggleBtn.classList.remove('active');
+        }
+        settingsPanel.classList.toggle('open', isOpen);
+        settingsToggleBtn.classList.toggle('active', isOpen);
+      }
+      settingsToggleBtn.addEventListener('click', () => toggleSettingsPanel());
+      settingsCloseBtn.addEventListener('click', () => toggleSettingsPanel(false));
+
+      function saveVolumes() {
+        try { localStorage.setItem('podezd31_vols', JSON.stringify(gameState.volumes)); } catch (e) {}
+      }
+      function loadSavedVolumes() {
+        try {
+          const raw = localStorage.getItem('podezd31_vols');
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          ['voice', 'ambience', 'music'].forEach((k) => {
+            if (typeof parsed[k] === 'number' && parsed[k] >= 0 && parsed[k] <= 1) {
+              gameState.volumes[k] = parsed[k];
+            }
+          });
+        } catch (e) {}
+      }
+      function syncVolumeUI() {
+        const vPct = Math.round(gameState.volumes.voice * 100);
+        const aPct = Math.round(gameState.volumes.ambience * 100);
+        const mPct = Math.round(gameState.volumes.music * 100);
+        volVoiceSlider.value = vPct;
+        volAmbienceSlider.value = aPct;
+        volMusicSlider.value = mPct;
+        volVoiceVal.textContent = vPct + '%';
+        volAmbienceVal.textContent = aPct + '%';
+        volMusicVal.textContent = mPct + '%';
+      }
+
+      volVoiceSlider.addEventListener('input', () => {
+        gameState.volumes.voice = Number(volVoiceSlider.value) / 100;
+        volVoiceVal.textContent = volVoiceSlider.value + '%';
+        SoundEngine.applyUserVolumes();
+        saveVolumes();
+      });
+      volAmbienceSlider.addEventListener('input', () => {
+        gameState.volumes.ambience = Number(volAmbienceSlider.value) / 100;
+        volAmbienceVal.textContent = volAmbienceSlider.value + '%';
+        SoundEngine.applyUserVolumes();
+        saveVolumes();
+      });
+      volMusicSlider.addEventListener('input', () => {
+        gameState.volumes.music = Number(volMusicSlider.value) / 100;
+        volMusicVal.textContent = volMusicSlider.value + '%';
+        SoundEngine.applyUserVolumes();
+        saveVolumes();
+      });
+      volResetBtn.addEventListener('click', () => {
+        gameState.volumes = { voice: 1.0, ambience: 1.0, music: 1.0 };
+        syncVolumeUI();
+        SoundEngine.applyUserVolumes();
+        saveVolumes();
+      });
+
       function toggleDevPanel(forceState) {
         const isOpen = typeof forceState === 'boolean' ? forceState : !devPanel.classList.contains('open');
+        if (isOpen) {
+          settingsPanel.classList.remove('open');
+          settingsToggleBtn.classList.remove('active');
+        }
         devPanel.classList.toggle('open', isOpen);
         devToggleBtn.classList.toggle('active', isOpen);
       }
@@ -2778,6 +4931,7 @@
 
       startGameBtn.addEventListener('click', () => {
         SoundEngine.init();
+        SoundEngine.unlockAllMusic();
         tryPlayActiveVideo();
         sceneFade.classList.add('solid');
         void sceneFade.offsetWidth;
@@ -2787,6 +4941,7 @@
 
       openPreviewBtn.addEventListener('click', () => {
         SoundEngine.init();
+        SoundEngine.unlockAllMusic();
         clearIntroTimers();
         sceneFade.classList.remove('solid');
         setUiVisible(true);
@@ -2896,7 +5051,15 @@
       });
       document.getElementById('testLofiBtn').addEventListener('click', () => {
         SoundEngine.restoreAmbience(0.6);
-        SoundEngine.startLofi(0);
+        SoundEngine.playMusic('kitchen', { fadeInMs: 800 });
+      });
+      document.getElementById('testStreetMusicBtn').addEventListener('click', () => {
+        SoundEngine.restoreAmbience(0.6);
+        SoundEngine.playMusic('street_alone', { fadeInMs: 800 });
+      });
+      document.getElementById('testLiyaMusicBtn').addEventListener('click', () => {
+        SoundEngine.restoreAmbience(0.6);
+        SoundEngine.playMusic('street_liya', { fadeInMs: 800 });
       });
       document.getElementById('testMashaBeepBtn').addEventListener('click', () => {
         [0, 95, 190, 285, 380].forEach((t, idx) => {
@@ -2925,6 +5088,26 @@
         toggleAutoPanBtn.classList.toggle('active', panState.autoPan);
         toggleAutoPanBtn.textContent = panState.autoPan ? 'Авто-сдвиг: ВКЛ' : 'Авто-сдвиг: ВЫКЛ';
       }
+
+      loadSavedVolumes();
+      syncVolumeUI();
+
+      // Авто-пауза музыки при переключении вкладки (чтобы старые вкладки никогда не играли поверх новой!)
+      document.addEventListener('visibilitychange', () => {
+        const bgm = document.getElementById('bgmPlayer');
+        if (!bgm) return;
+        if (document.hidden) {
+          if (!bgm.paused) {
+            bgm.dataset.wasPlayingBeforeHide = '1';
+            bgm.pause();
+          }
+        } else {
+          if (bgm.dataset.wasPlayingBeforeHide === '1' && gameState.soundOn) {
+            bgm.dataset.wasPlayingBeforeHide = '';
+            bgm.play().catch(() => {});
+          }
+        }
+      });
 
       // Старт: загружаем только активный фон кухни и аккуратно предзагружаем Сцену 1
       setBackground('kitchen_video');
